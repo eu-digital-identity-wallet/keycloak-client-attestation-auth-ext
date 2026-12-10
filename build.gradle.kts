@@ -1,3 +1,7 @@
+import com.github.jengelman.gradle.plugins.shadow.transformers.DeduplicatingResourceTransformer
+import com.github.jengelman.gradle.plugins.shadow.transformers.KotlinModuleMetadataTransformer
+import com.github.jengelman.gradle.plugins.shadow.transformers.ManifestAppenderTransformer
+import com.github.jengelman.gradle.plugins.shadow.transformers.ServiceFileTransformer
 import com.vanniktech.maven.publish.JavadocJar
 import com.vanniktech.maven.publish.KotlinJvm
 import com.vanniktech.maven.publish.SourcesJar
@@ -115,9 +119,16 @@ spotless {
 
 tasks.shadowJar {
     archiveClassifier = ""
+
     enableAutoRelocation = true
-    enableKotlinModuleRemapping = true
     relocationPrefix = "eu.europa.ec.eudi.keycloak.ext.abca.shadow"
+
+    duplicatesStrategy = DuplicatesStrategy.INCLUDE
+
+    transform<DeduplicatingResourceTransformer>()
+    transform<KotlinModuleMetadataTransformer>()
+    transform<ServiceFileTransformer>()
+    transform<ManifestAppenderTransformer>()
 }
 
 tasks.test {
