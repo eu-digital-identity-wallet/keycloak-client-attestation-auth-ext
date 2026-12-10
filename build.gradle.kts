@@ -82,6 +82,11 @@ kotlin {
             )
             freeCompilerArgs.addAll(
                 "-Xconsistent-data-class-copy-visibility",
+                "-Xcollection-literals",
+                "-Xexplicit-context-arguments",
+                "-Xname-based-destructuring=complete",
+                "-Xreturn-value-checker=full",
+                "-Xstrict-equality-for-structural-classes",
             )
         }
     }

@@ -92,9 +92,10 @@ class AttestationBasedClientAuthenticator(
                         }
                     }
 
-                    context(context) {
-                        ensureValidClientAttestationPoP()
-                    }
+                    val _ =
+                        context(context) {
+                            ensureValidClientAttestationPoP()
+                        }
 
                     log.info("Successfully authenticated Client: ${context.client.clientId}")
                     this@with.client = context.client
@@ -282,11 +283,12 @@ class AttestationBasedClientAuthenticator(
                     challengeHandler.generateNew(),
                 )
             }
-        withError({
-            ClientAuthenticationError.InvalidClientAttestationPoPChallenge(it.challenge)
-        }) {
-            challengeHandler.validate(challenge.value)
-        }
+        val _ =
+            withError({
+                ClientAuthenticationError.InvalidClientAttestationPoPChallenge(it.challenge)
+            }) {
+                challengeHandler.validate(challenge.value)
+            }
 
         if (null != clientAttestationPoP.claims.notBefore) {
             ensure(now >= (clientAttestationPoP.claims.notBefore - context.config.clockSkew)) {
@@ -300,7 +302,7 @@ class AttestationBasedClientAuthenticator(
     private fun ClientAuthenticationFlowContext.failure(
         clientAuthenticationError: ClientAuthenticationError,
     ) {
-        val (error, errorDescription) =
+        val [error, errorDescription] =
             when (clientAuthenticationError) {
                 ClientAuthenticationError.MissingClientAttestation ->
                     Errors.INVALID_REQUEST to
@@ -392,7 +394,7 @@ class AttestationBasedClientAuthenticator(
                     ),
                 )
                 .apply {
-                    headers.forEach { (name, value) -> header(name, value) }
+                    headers.forEach { [name, value] -> header(name, value) }
                 }
                 .build()
 
