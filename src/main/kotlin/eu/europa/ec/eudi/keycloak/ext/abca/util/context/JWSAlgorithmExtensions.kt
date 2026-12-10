@@ -20,4 +20,4 @@ import eu.europa.ec.eudi.keycloak.ext.abca.util.isEnabled
 import org.keycloak.models.KeycloakSession
 
 context(session: KeycloakSession)
-fun JWSAlgorithm.isEnabled(): Boolean = session.isEnabled(this)
+internal fun JWSAlgorithm.isEnabled(): Boolean = session.isEnabled(this)

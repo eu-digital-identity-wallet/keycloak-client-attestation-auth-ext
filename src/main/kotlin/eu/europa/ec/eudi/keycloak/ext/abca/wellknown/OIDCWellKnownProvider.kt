@@ -29,7 +29,7 @@ import org.keycloak.protocol.oidc.representations.OIDCConfigurationRepresentatio
 import org.keycloak.services.Urls
 import org.keycloak.services.resource.RealmResourceProvider
 
-class OIDCWellKnownProvider(
+public class OIDCWellKnownProvider(
     private val session: KeycloakSession,
     openidConfigOverride: Map<String, Any?>?,
     includeClientScopes: Boolean,
@@ -60,7 +60,7 @@ class OIDCWellKnownProvider(
     }
 }
 
-class OIDCWellKnownProviderFactory : KeycloakOIDCWellKnownProviderFactory() {
+public class OIDCWellKnownProviderFactory : KeycloakOIDCWellKnownProviderFactory() {
     private var includeClientScopes: Boolean = true
 
     override fun create(session: KeycloakSession): OIDCWellKnownProvider =
@@ -76,7 +76,7 @@ class OIDCWellKnownProviderFactory : KeycloakOIDCWellKnownProviderFactory() {
     override fun isAvailableViaServerMetadata(): Boolean = true
 }
 
-class OAuth2WellKnownProviderFactory : KeycloakOAuth2WellKnownProviderFactory() {
+public class OAuth2WellKnownProviderFactory : KeycloakOAuth2WellKnownProviderFactory() {
     private var includeClientScopes: Boolean = true
 
     override fun create(session: KeycloakSession): OIDCWellKnownProvider =

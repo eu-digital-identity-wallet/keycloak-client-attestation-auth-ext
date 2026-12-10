@@ -23,7 +23,7 @@ import io.ktor.client.*
 import kotlin.time.Clock
 import kotlin.time.Duration
 
-class ClientStatusValidator(
+internal class ClientStatusValidator(
     private val httpClient: HttpClient,
     private val clock: Clock,
     private val skew: Duration,

@@ -20,12 +20,12 @@ import eu.europa.ec.eudi.keycloak.ext.abca.AttestationBasedClientAuthentication
 import org.keycloak.protocol.oidc.representations.OIDCConfigurationRepresentation as KeycloakOIDCConfigurationRepresentation
 import org.keycloak.util.JsonSerialization
 
-class OIDCConfigurationRepresentation(
+public class OIDCConfigurationRepresentation(
     @JsonProperty(AttestationBasedClientAuthentication.CHALLENGE_ENDPOINT)
-    var challengeEndpoint: String? = null,
+    public var challengeEndpoint: String? = null,
 ) : KeycloakOIDCConfigurationRepresentation()
 
-fun OIDCConfigurationRepresentation(
+internal fun OIDCConfigurationRepresentation(
     source: KeycloakOIDCConfigurationRepresentation,
 ): OIDCConfigurationRepresentation =
     JsonSerialization.valueFromString(

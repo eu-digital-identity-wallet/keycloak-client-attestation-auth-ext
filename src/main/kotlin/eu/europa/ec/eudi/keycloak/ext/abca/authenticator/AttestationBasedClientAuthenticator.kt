@@ -68,7 +68,7 @@ import org.keycloak.provider.ProviderConfigProperty
 import org.keycloak.provider.ProviderConfigurationBuilder
 import org.keycloak.services.Urls
 
-class AttestationBasedClientAuthenticator(
+internal class AttestationBasedClientAuthenticator(
     private val httpClient: HttpClient,
     private val clock: Clock,
 ) : ClientAuthenticator {
@@ -461,7 +461,7 @@ private sealed interface ClientAuthenticationError {
     data object InactiveClientAttestationPoP : ClientAuthenticationError
 }
 
-class ClientAuthenticatorConfig(
+internal class ClientAuthenticatorConfig(
     private val client: ClientModel,
     private val authenticator: AuthenticatorConfigModel?,
 ) {
@@ -529,7 +529,7 @@ private val ClientAuthenticationFlowContext.hasFormParameters: Boolean
 private val ClientAuthenticationFlowContext.formParameters: MultivaluedMap<String, String>
     get() = httpRequest.decodedFormParameters
 
-class AttestationBasedClientAuthenticatorFactory : ClientAuthenticatorFactory {
+public class AttestationBasedClientAuthenticatorFactory : ClientAuthenticatorFactory {
     override fun create(): ClientAuthenticator =
         AttestationBasedClientAuthenticator(createHttpClient(), Clock.System)
 
@@ -639,7 +639,7 @@ class AttestationBasedClientAuthenticatorFactory : ClientAuthenticatorFactory {
             }
         }
 
-    companion object {
-        const val ID = "abca-draft07"
+    public companion object {
+        public const val ID: String = "abca-draft07"
     }
 }

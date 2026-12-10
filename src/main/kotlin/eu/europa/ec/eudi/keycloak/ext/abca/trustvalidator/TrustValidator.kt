@@ -24,14 +24,15 @@ import io.ktor.client.call.*
 import io.ktor.client.plugins.*
 import io.ktor.client.request.*
 import io.ktor.http.*
+import java.security.cert.X509Certificate
 import kotlinx.serialization.Required
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
 
-fun interface TrustValidator {
+internal fun interface TrustValidator {
     suspend fun isTrusted(
-        chain: NonEmptyList<Base64X509Certificate>,
+        chain: NonEmptyList<X509Certificate>,
         context: VerificationContext,
     ): Boolean
 
@@ -41,12 +42,12 @@ fun interface TrustValidator {
 }
 
 @Serializable
-enum class VerificationContext {
+internal enum class VerificationContext {
     @SerialName("WalletProviderAttestation") WALLET_PROVIDER_ATTESTATION,
     @SerialName("WalletOrKeyStorageStatus") WALLET_OR_KEY_STORAGE_STATUS,
 }
 
-fun TrustValidator(
+internal fun TrustValidator(
     httpClient: HttpClient,
     service: Url,
 ): TrustValidator = TrustValidator { chain, context ->
@@ -55,7 +56,7 @@ fun TrustValidator(
 
 private suspend fun HttpClient.isTrusted(
     service: Url,
-    chain: NonEmptyList<Base64X509Certificate>,
+    chain: NonEmptyList<X509Certificate>,
     context: VerificationContext,
 ): Boolean =
     post(service.toString()) {

@@ -23,7 +23,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonTransformingSerializer
 
-object AudienceSerializer :
+internal object AudienceSerializer :
     JsonTransformingSerializer<NonEmptyList<NonBlankString>>(
         NonEmptyListSerializer(NonBlankString.serializer()),
     ) {
@@ -46,4 +46,5 @@ object AudienceSerializer :
         }
 }
 
-typealias Audience = @Serializable(with = AudienceSerializer::class) NonEmptyList<NonBlankString>
+internal typealias Audience =
+    @Serializable(with = AudienceSerializer::class) NonEmptyList<NonBlankString>

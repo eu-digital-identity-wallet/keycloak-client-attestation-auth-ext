@@ -19,21 +19,22 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 @JvmInline
-value class Challenge private constructor(val value: String) {
+public value class Challenge private constructor(public val value: String) {
     init {
         check(value.isNotBlank())
     }
 
     override fun toString(): String = value
 
-    companion object {
-        fun ofOrNull(value: String): Challenge? = value.takeIf { it.isNotBlank() }?.let(::Challenge)
+    public companion object {
+        public fun ofOrNull(value: String): Challenge? =
+            value.takeIf { it.isNotBlank() }?.let(::Challenge)
 
-        fun of(value: String): Challenge =
+        public fun of(value: String): Challenge =
             ofOrNull(value) ?: throw IllegalArgumentException("value cannot be blank")
     }
 }
 
-fun String.toChallengeOrNull(): Challenge? = Challenge.ofOrNull(this)
+internal fun String.toChallengeOrNull(): Challenge? = Challenge.ofOrNull(this)
 
-fun String.toChallenge(): Challenge = Challenge.of(this)
+internal fun String.toChallenge(): Challenge = Challenge.of(this)

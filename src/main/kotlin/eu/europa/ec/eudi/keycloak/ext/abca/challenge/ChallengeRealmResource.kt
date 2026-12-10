@@ -42,11 +42,11 @@ import org.keycloak.services.cors.Cors
 import org.keycloak.services.resource.RealmResourceProvider
 import org.keycloak.services.resource.RealmResourceProviderFactory
 
-interface ChallengeRealmResource {
+public interface ChallengeRealmResource {
 
-    @Path("") @POST @Produces(MediaType.APPLICATION_JSON) fun generateNew(): Response
+    @Path("") @POST @Produces(MediaType.APPLICATION_JSON) public fun generateNew(): Response
 
-    @Path("") @OPTIONS fun preflight(): Response
+    @Path("") @OPTIONS public fun preflight(): Response
 }
 
 @Serializable
@@ -56,7 +56,7 @@ private data class ChallengeResponse(
     val challenge: Challenge,
 )
 
-class DefaultChallengeRealmResource(
+internal class DefaultChallengeRealmResource(
     session: KeycloakSession,
     private val clock: Clock = Clock.System,
 ) : ChallengeRealmResource {
@@ -90,7 +90,8 @@ class DefaultChallengeRealmResource(
         cors.preflight().allowedMethods(HttpMethod.POST).add(Response.ok())
 }
 
-class ChallengeRealmResourceProvider(private val session: KeycloakSession) : RealmResourceProvider {
+public class ChallengeRealmResourceProvider(private val session: KeycloakSession) :
+    RealmResourceProvider {
     override fun getResource(): ChallengeRealmResource = DefaultChallengeRealmResource(session)
 
     override fun close() {
@@ -98,7 +99,7 @@ class ChallengeRealmResourceProvider(private val session: KeycloakSession) : Rea
     }
 }
 
-class ChallengeRealmResourceProviderFactory : RealmResourceProviderFactory {
+public class ChallengeRealmResourceProviderFactory : RealmResourceProviderFactory {
     override fun create(session: KeycloakSession): ChallengeRealmResourceProvider =
         ChallengeRealmResourceProvider(session)
 
@@ -118,7 +119,7 @@ class ChallengeRealmResourceProviderFactory : RealmResourceProviderFactory {
 
     override fun dependsOn(): Set<Class<out Provider>> = setOf(ChallengeHandler::class.java)
 
-    companion object {
-        const val ID = "challenge"
+    public companion object {
+        public const val ID: String = "challenge"
     }
 }

@@ -36,7 +36,7 @@ import org.keycloak.util.JsonSerialization
 
 private val LOGGER = Logger.getLogger(ClientStatusProtocolMapper::class.java)
 
-class ClientStatusProtocolMapper(private val clock: Clock = Clock.System) :
+public class ClientStatusProtocolMapper(private val clock: Clock = Clock.System) :
     AbstractOIDCProtocolMapper(),
     OIDCAccessTokenMapper,
     OIDCAccessTokenResponseMapper,

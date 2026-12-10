@@ -24,7 +24,7 @@ import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 
-object InstantEpochSecondsSerializer : KSerializer<Instant> {
+internal object InstantEpochSecondsSerializer : KSerializer<Instant> {
     override val descriptor: SerialDescriptor =
         PrimitiveSerialDescriptor("InstantEpochSeconds", PrimitiveKind.LONG)
 
@@ -36,4 +36,5 @@ object InstantEpochSecondsSerializer : KSerializer<Instant> {
         Instant.fromEpochSeconds(decoder.decodeLong(), 0L)
 }
 
-typealias EpochSecondsInstant = @Serializable(with = InstantEpochSecondsSerializer::class) Instant
+internal typealias EpochSecondsInstant =
+    @Serializable(with = InstantEpochSecondsSerializer::class) Instant

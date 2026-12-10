@@ -7,6 +7,7 @@ import com.vanniktech.maven.publish.KotlinJvm
 import com.vanniktech.maven.publish.SourcesJar
 import java.net.URI
 import org.jetbrains.dokka.gradle.engine.parameters.VisibilityModifier
+import org.jetbrains.kotlin.gradle.dsl.ExplicitApiMode
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 object Meta {
@@ -66,6 +67,8 @@ dependencies {
 }
 
 kotlin {
+    explicitApi = ExplicitApiMode.Strict
+
     jvmToolchain {
         languageVersion = JavaLanguageVersion.of(libs.versions.java.get())
         vendor = JvmVendorSpec.ADOPTIUM

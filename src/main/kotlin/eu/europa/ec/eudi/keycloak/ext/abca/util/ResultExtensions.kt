@@ -17,7 +17,7 @@ package eu.europa.ec.eudi.keycloak.ext.abca.util
 
 import arrow.core.NonFatal
 
-fun <T : Any> Result<T>.mapError(convert: (Throwable) -> Throwable): Result<T> =
+internal fun <T : Any> Result<T>.mapError(convert: (Throwable) -> Throwable): Result<T> =
     fold(
         { this },
         {

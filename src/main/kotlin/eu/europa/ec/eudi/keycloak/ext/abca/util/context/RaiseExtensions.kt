@@ -22,13 +22,13 @@ import arrow.core.raise.ensureNotNull
 import kotlin.contracts.contract
 
 context(raise: Raise<None>)
-fun ensure(condition: Boolean) {
+internal fun ensure(condition: Boolean) {
     contract { returns() implies condition }
     raise.ensure(condition) { None }
 }
 
 context(raise: Raise<None>)
-fun <T : Any> ensureNotNull(value: T?): T {
+internal fun <T : Any> ensureNotNull(value: T?): T {
     contract { returns() implies (value != null) }
     return raise.ensureNotNull(value) { None }
 }

@@ -27,17 +27,17 @@ internal var KeycloakSession.clientStatus: ClientStatus?
     get() = getAttribute(TS3.CLIENT_STATUS_CLAIM, ClientStatus::class.java)
     set(value) = setAttribute(TS3.CLIENT_STATUS_CLAIM, value)
 
-inline fun <reified P : Provider> KeycloakSession.isEnabled(id: String): Boolean =
+internal inline fun <reified P : Provider> KeycloakSession.isEnabled(id: String): Boolean =
     null != keycloakSessionFactory.getProviderFactory(P::class.java, id) &&
         null != getProvider(P::class.java, id)
 
-fun KeycloakSession.isEnabled(algorithm: JWSAlgorithm): Boolean =
+internal fun KeycloakSession.isEnabled(algorithm: JWSAlgorithm): Boolean =
     isEnabled<SignatureProvider>(algorithm.name)
 
-inline fun <reified P : Provider> KeycloakSession.provider(): P =
+internal inline fun <reified P : Provider> KeycloakSession.provider(): P =
     checkNotNull(getProvider(P::class.java))
 
-inline operator fun <reified T : Provider> KeycloakSession.getValue(
+internal inline operator fun <reified T : Provider> KeycloakSession.getValue(
     thisRef: Any?,
     property: KProperty<*>,
 ): T = provider<T>()

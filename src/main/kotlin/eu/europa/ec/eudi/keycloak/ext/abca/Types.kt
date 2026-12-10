@@ -19,7 +19,7 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 @JvmInline
-value class NonBlankString private constructor(val value: String) {
+internal value class NonBlankString private constructor(val value: String) {
     init {
         check(value.isNotBlank())
     }
@@ -33,6 +33,6 @@ value class NonBlankString private constructor(val value: String) {
     }
 }
 
-fun String.toNonBlankStringOrNull(): NonBlankString? = NonBlankString.ofOrNull(this)
+internal fun String.toNonBlankStringOrNull(): NonBlankString? = NonBlankString.ofOrNull(this)
 
-fun String.toNonBlankString(): NonBlankString = NonBlankString.of(this)
+internal fun String.toNonBlankString(): NonBlankString = NonBlankString.of(this)

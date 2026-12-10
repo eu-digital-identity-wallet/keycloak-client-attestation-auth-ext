@@ -35,26 +35,27 @@ import org.keycloak.provider.Provider
 import org.keycloak.provider.ProviderFactory
 import org.keycloak.provider.Spi
 
-@JvmInline value class UseAttestationChallenge(val challenge: Challenge)
+@JvmInline public value class UseAttestationChallenge(public val challenge: Challenge)
 
-interface ChallengeHandler : Provider {
+public interface ChallengeHandler : Provider {
 
     /** Creates a new [Challenge] */
-    suspend fun generateNew(): Challenge
+    public suspend fun generateNew(): Challenge
 
     /**
      * Checks if [value] corresponds to a valid [Challenge]. If valid, the matched Challenge is
      * invalidated.
      */
     context(_: Raise<UseAttestationChallenge>)
-    suspend fun validate(value: String): Challenge
+    public suspend fun validate(value: String): Challenge
 
     override fun close() {
         // no-op
     }
 }
 
-data class ChallengeBytes private constructor(val value: UInt) : Comparable<ChallengeBytes> {
+internal data class ChallengeBytes private constructor(val value: UInt) :
+    Comparable<ChallengeBytes> {
     init {
         check(value >= MinimumValue)
     }
@@ -78,11 +79,11 @@ data class ChallengeBytes private constructor(val value: UInt) : Comparable<Chal
     }
 }
 
-fun UInt.toChallengeBytesOrNull(): ChallengeBytes? = ChallengeBytes.ofOrNull(this)
+internal fun UInt.toChallengeBytesOrNull(): ChallengeBytes? = ChallengeBytes.ofOrNull(this)
 
-fun UInt.toChallengeBytes(): ChallengeBytes = ChallengeBytes.of(this)
+internal fun UInt.toChallengeBytes(): ChallengeBytes = ChallengeBytes.of(this)
 
-data class ChallengeLifespan private constructor(val value: Duration) :
+internal data class ChallengeLifespan private constructor(val value: Duration) :
     Comparable<ChallengeLifespan> {
     init {
         check(value.isPositive())
@@ -109,11 +110,12 @@ data class ChallengeLifespan private constructor(val value: Duration) :
     }
 }
 
-fun Duration.toChallengeLifespanOrNull(): ChallengeLifespan? = ChallengeLifespan.ofOrNull(this)
+internal fun Duration.toChallengeLifespanOrNull(): ChallengeLifespan? =
+    ChallengeLifespan.ofOrNull(this)
 
-fun Duration.toChallengeLifespan(): ChallengeLifespan = ChallengeLifespan.of(this)
+internal fun Duration.toChallengeLifespan(): ChallengeLifespan = ChallengeLifespan.of(this)
 
-class DefaultChallengeHandler(
+internal class DefaultChallengeHandler(
     private val session: KeycloakSession,
     private val bytes: ChallengeBytes = ChallengeBytes.Default,
     private val lifespan: ChallengeLifespan = ChallengeLifespan.Default,
@@ -153,12 +155,12 @@ class DefaultChallengeHandler(
         }
     }
 
-    companion object {
+    private companion object {
         private val DefaultChallengeHandlerMutex = Mutex()
     }
 }
 
-interface ChallengeHandlerProviderFactory : ProviderFactory<ChallengeHandler> {
+public interface ChallengeHandlerProviderFactory : ProviderFactory<ChallengeHandler> {
     override fun init(config: Config.Scope) {
         // no-op
     }
@@ -172,7 +174,7 @@ interface ChallengeHandlerProviderFactory : ProviderFactory<ChallengeHandler> {
     }
 }
 
-class DefaultChallengeHandlerProviderFactory : ChallengeHandlerProviderFactory {
+public class DefaultChallengeHandlerProviderFactory : ChallengeHandlerProviderFactory {
     private lateinit var bytes: ChallengeBytes
     private lateinit var lifespan: ChallengeLifespan
 
@@ -189,13 +191,13 @@ class DefaultChallengeHandlerProviderFactory : ChallengeHandlerProviderFactory {
     override fun getId(): String = "default"
 }
 
-class ChallengeHandlerSpi : Spi {
+public class ChallengeHandlerSpi : Spi {
     override fun isInternal(): Boolean = false
 
     override fun getName(): String = "challenge-handler"
 
-    override fun getProviderClass(): Class<out Provider> = ChallengeHandler::class.java
+    override fun getProviderClass(): Class<ChallengeHandler> = ChallengeHandler::class.java
 
-    override fun getProviderFactoryClass(): Class<out ProviderFactory<*>> =
+    override fun getProviderFactoryClass(): Class<ChallengeHandlerProviderFactory> =
         ChallengeHandlerProviderFactory::class.java
 }

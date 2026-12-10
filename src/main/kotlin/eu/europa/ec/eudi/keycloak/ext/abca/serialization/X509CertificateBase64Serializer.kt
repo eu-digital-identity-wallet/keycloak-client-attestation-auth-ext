@@ -26,7 +26,7 @@ import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 
-object X509CertificateBase64Serializer : KSerializer<X509Certificate> {
+internal object X509CertificateBase64Serializer : KSerializer<X509Certificate> {
     private val base64 = Base64.withPadding(Base64.PaddingOption.ABSENT_OPTIONAL)
 
     override val descriptor: SerialDescriptor =
@@ -40,5 +40,5 @@ object X509CertificateBase64Serializer : KSerializer<X509Certificate> {
         X509CertUtils.parseWithException(base64.decode(decoder.decodeString()))
 }
 
-typealias Base64X509Certificate =
+internal typealias Base64X509Certificate =
     @Serializable(with = X509CertificateBase64Serializer::class) X509Certificate

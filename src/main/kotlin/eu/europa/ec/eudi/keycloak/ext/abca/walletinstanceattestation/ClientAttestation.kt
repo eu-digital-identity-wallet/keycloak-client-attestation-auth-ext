@@ -45,7 +45,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
 
-data class ClientAttestation
+internal data class ClientAttestation
 private constructor(
     val jwt: SignedJWT,
     val claims: WalletInstanceAttestationClaims,
@@ -107,7 +107,7 @@ private constructor(
 
 @Serializable
 @JsonIgnoreUnknownKeys
-data class WalletInstanceAttestationClaims(
+internal data class WalletInstanceAttestationClaims(
     @Required @SerialName(RFC7519.ISSUER_CLAIM) val issuer: NonBlankString,
     @Required @SerialName(RFC7519.SUBJECT_CLAIM) val subject: NonBlankString,
     @Required @SerialName(RFC7519.EXPIRES_AT_CLAIM) val expiresAt: EpochSecondsInstant,
@@ -126,7 +126,7 @@ data class WalletInstanceAttestationClaims(
 
 @Serializable
 @JsonIgnoreUnknownKeys
-data class Confirmation
+internal data class Confirmation
 private constructor(
     @Required @SerialName(RFC7800.JWK_METHOD_CLAIM) val jwk: JsonObjectECKey,
 ) {
@@ -143,7 +143,7 @@ private constructor(
 }
 
 @Serializable
-data class ClientStatus(
+internal data class ClientStatus(
     @Required @SerialName(TokenStatusList.STATUS_CLAIM) val status: Status,
     @Required
     @SerialName(RFC7519.EXPIRES_AT_CLAIM)
@@ -151,7 +151,7 @@ data class ClientStatus(
     val expiresAt: Instant,
 )
 
-data class ClientAttestationPoP
+internal data class ClientAttestationPoP
 private constructor(
     val jwt: SignedJWT,
     val claims: ClientAttestationPoPClaims,
@@ -185,7 +185,7 @@ private constructor(
 
 @Serializable
 @JsonIgnoreUnknownKeys
-data class ClientAttestationPoPClaims(
+internal data class ClientAttestationPoPClaims(
     @Required @SerialName(RFC7519.ISSUER_CLAIM) val issuer: NonBlankString,
     @Required @SerialName(RFC7519.AUDIENCE_CLAIM) val audience: Audience,
     @Required @SerialName(RFC7519.JWT_ID_CLAIM) val jwtId: NonBlankString,
