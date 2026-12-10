@@ -49,6 +49,11 @@ import jakarta.ws.rs.core.HttpHeaders
 import jakarta.ws.rs.core.MediaType
 import jakarta.ws.rs.core.MultivaluedMap
 import jakarta.ws.rs.core.Response
+import java.security.interfaces.ECPublicKey
+import kotlin.time.Clock
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.runBlocking
 import org.jboss.logging.Logger
 import org.keycloak.Config
@@ -62,11 +67,6 @@ import org.keycloak.provider.Provider
 import org.keycloak.provider.ProviderConfigProperty
 import org.keycloak.provider.ProviderConfigurationBuilder
 import org.keycloak.services.Urls
-import java.security.interfaces.ECPublicKey
-import kotlin.time.Clock
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.hours
-import kotlin.time.Duration.Companion.seconds
 
 class AttestationBasedClientAuthenticator(
     private val httpClient: HttpClient,
@@ -101,26 +101,39 @@ class AttestationBasedClientAuthenticator(
                     event.client(context.client)
                     session.clientStatus = context.clientAttestation.claims.clientStatus
                     success()
-                }.getOrElse { failure(it) }
+                }
+                    .getOrElse { failure(it) }
             }
         }
     }
 
     context(_: Raise<ClientAuthenticationError>)
-    private suspend fun ClientAuthenticationFlowContext.ensureValidClientAttestation(): ClientAttestationContext {
-        val header = ensureNotNull(httpHeaders.getHeaderString(AttestationBasedClientAuthentication.CLIENT_ATTESTATION_HEADER)) {
-            ClientAuthenticationError.MissingClientAttestation
-        }
-        val clientAttestation = ensureNotNull(ClientAttestation.ofOrNull(header)) {
-            ClientAuthenticationError.InvalidClientAttestation
-        }
+    private suspend fun ClientAuthenticationFlowContext.ensureValidClientAttestation():
+        ClientAttestationContext {
+        val header =
+            ensureNotNull(
+                httpHeaders.getHeaderString(
+                    AttestationBasedClientAuthentication.CLIENT_ATTESTATION_HEADER,
+                ),
+            ) {
+                ClientAuthenticationError.MissingClientAttestation
+            }
+        val clientAttestation =
+            ensureNotNull(ClientAttestation.ofOrNull(header)) {
+                ClientAuthenticationError.InvalidClientAttestation
+            }
         ensure(session.isEnabled(clientAttestation.signatureAlgorithm)) {
             ClientAuthenticationError.InvalidClientAttestationSignatureAlgorithm
         }
 
-        val client = ensureNotNull(session.clients().getClientByClientId(realm, clientAttestation.claims.subject.value)) {
-            ClientAuthenticationError.ClientNotFound
-        }
+        val client =
+            ensureNotNull(
+                session
+                    .clients()
+                    .getClientByClientId(realm, clientAttestation.claims.subject.value),
+            ) {
+                ClientAuthenticationError.ClientNotFound
+            }
         ensure(client.isEnabled) {
             ClientAuthenticationError.InactiveClient
         }
@@ -133,7 +146,10 @@ class AttestationBasedClientAuthenticator(
 
         if (null != clientAttestation.claims.issuedAt) {
             val clientAttestationIssuedAfter = now - config.clientAttestationMaxAge
-            ensure(clientAttestation.claims.issuedAt >= (clientAttestationIssuedAfter - config.clockSkew)) {
+            ensure(
+                clientAttestation.claims.issuedAt >=
+                    (clientAttestationIssuedAfter - config.clockSkew),
+            ) {
                 ClientAuthenticationError.StaleClientAttestation
             }
         }
@@ -147,15 +163,16 @@ class AttestationBasedClientAuthenticator(
         ensure(config.isClientAttestationIssuerTrusted(clientAttestation.x5c)) {
             ClientAuthenticationError.ClientAttestationIssuerNotTrusted
         }
-        val clientStatusValid = catch({
-            config.clientStatusValidator.isValid(clientAttestation.claims.clientStatus)
-        }) {
-            if ("Invalid JWT signature" == it.message) {
-                raise(ClientAuthenticationError.ClientStatusIssuerNotTrusted)
-            } else {
-                throw it
+        val clientStatusValid =
+            catch({
+                config.clientStatusValidator.isValid(clientAttestation.claims.clientStatus)
+            }) {
+                if ("Invalid JWT signature" == it.message) {
+                    raise(ClientAuthenticationError.ClientStatusIssuerNotTrusted)
+                } else {
+                    throw it
+                }
             }
-        }
         ensure(clientStatusValid) {
             ClientAuthenticationError.InvalidClientStatus
         }
@@ -172,10 +189,13 @@ class AttestationBasedClientAuthenticator(
     private val ClientAuthenticatorConfig.trustValidator: TrustValidator
         get() {
             val trustValidatorServiceUrl = trustValidatorServiceUrl
-            return if (null != trustValidatorServiceUrl) TrustValidator(httpClient, trustValidatorServiceUrl) else TrustValidator.Ignored
+            return if (null != trustValidatorServiceUrl)
+                TrustValidator(httpClient, trustValidatorServiceUrl)
+            else TrustValidator.Ignored
         }
 
-    private val ClientAuthenticatorConfig.isClientAttestationIssuerTrusted: IsClientAttestationIssuerTrusted
+    private val ClientAuthenticatorConfig.isClientAttestationIssuerTrusted:
+        IsClientAttestationIssuerTrusted
         get() =
             if (verifyClientAttestationIssuer) {
                 IsClientAttestationIssuerTrusted(trustValidator)
@@ -184,41 +204,56 @@ class AttestationBasedClientAuthenticator(
             }
 
     private val ClientAuthenticatorConfig.clientStatusValidator: ClientStatusValidator
-        get() = ClientStatusValidator(httpClient, clock, clockSkew) { statusListToken ->
-            option {
-                ensure(statusListToken.header.algorithm in TS3.ALLOWED_ALGORITHMS)
-                val x5c = ensureNotNull(statusListToken.header.x509CertChain?.toNonEmptyListOrNull())
-                    .map { X509CertUtils.parseWithException(it.decode()) }
+        get() =
+            ClientStatusValidator(httpClient, clock, clockSkew) { statusListToken ->
+                option {
+                    ensure(statusListToken.header.algorithm in TS3.ALLOWED_ALGORITHMS)
+                    val x5c =
+                        ensureNotNull(statusListToken.header.x509CertChain?.toNonEmptyListOrNull())
+                            .map { X509CertUtils.parseWithException(it.decode()) }
 
-                val signingKey = x5c.first().publicKey
-                ensure(signingKey is ECPublicKey)
-                ensure(statusListToken.verify(ECDSAVerifier(signingKey)))
+                    val signingKey = x5c.first().publicKey
+                    ensure(signingKey is ECPublicKey)
+                    ensure(statusListToken.verify(ECDSAVerifier(signingKey)))
 
-                val isClientStatusIssuerTrusted =
-                    if (verifyClientStatusIssuer) {
-                        IsClientStatusIssuerTrusted(trustValidator)
-                    } else {
-                        IsClientStatusIssuerTrusted.Ignored
-                    }
-                isClientStatusIssuerTrusted(x5c)
-            }.getOrElse { false }
-        }
+                    val isClientStatusIssuerTrusted =
+                        if (verifyClientStatusIssuer) {
+                            IsClientStatusIssuerTrusted(trustValidator)
+                        } else {
+                            IsClientStatusIssuerTrusted.Ignored
+                        }
+                    isClientStatusIssuerTrusted(x5c)
+                }
+                    .getOrElse { false }
+            }
 
     context(_: Raise<ClientAuthenticationError>, context: ClientAttestationContext)
-    private suspend fun ClientAuthenticationFlowContext.ensureValidClientAttestationPoP(): ClientAttestationPoP {
-        val header = ensureNotNull(httpHeaders.getHeaderString(AttestationBasedClientAuthentication.CLIENT_ATTESTATION_POP_HEADER)) {
-            ClientAuthenticationError.MissingClientAttestationPoP
-        }
-        val clientAttestationPoP = ensureNotNull(ClientAttestationPoP.ofOrNull(header)) {
-            ClientAuthenticationError.InvalidClientAttestationPoP
-        }
+    private suspend fun ClientAuthenticationFlowContext.ensureValidClientAttestationPoP():
+        ClientAttestationPoP {
+        val header =
+            ensureNotNull(
+                httpHeaders.getHeaderString(
+                    AttestationBasedClientAuthentication.CLIENT_ATTESTATION_POP_HEADER,
+                ),
+            ) {
+                ClientAuthenticationError.MissingClientAttestationPoP
+            }
+        val clientAttestationPoP =
+            ensureNotNull(ClientAttestationPoP.ofOrNull(header)) {
+                ClientAuthenticationError.InvalidClientAttestationPoP
+            }
         ensure(session.isEnabled(clientAttestationPoP.signatureAlgorithm)) {
             ClientAuthenticationError.InvalidClientAttestationPoPSignatureAlgorithm
         }
 
-        val signatureValid = catch({
-            clientAttestationPoP.jwt.verify(ECDSAVerifier(context.clientAttestation.confirmationKey))
-        }) { false }
+        val signatureValid =
+            catch({
+                clientAttestationPoP.jwt.verify(
+                    ECDSAVerifier(context.clientAttestation.confirmationKey),
+                )
+            }) {
+                false
+            }
         ensure(signatureValid) {
             ClientAuthenticationError.InvalidClientAttestationPoPSignature
         }
@@ -233,15 +268,23 @@ class AttestationBasedClientAuthenticator(
 
         val now = clock.now().dropNanos()
         val clientAttestationPoPIssuedAfter = now - context.config.clientAttestationPoPMaxAge
-        ensure(clientAttestationPoP.claims.issuedAt >= (clientAttestationPoPIssuedAfter - context.config.clockSkew)) {
+        ensure(
+            clientAttestationPoP.claims.issuedAt >=
+                (clientAttestationPoPIssuedAfter - context.config.clockSkew),
+        ) {
             ClientAuthenticationError.StaleClientAttestationPoP
         }
 
         val challengeHandler: ChallengeHandler by session
-        val challenge = ensureNotNull(clientAttestationPoP.claims.challenge) {
-            ClientAuthenticationError.InvalidClientAttestationPoPChallenge(challengeHandler.generateNew())
-        }
-        withError({ ClientAuthenticationError.InvalidClientAttestationPoPChallenge(it.challenge) }) {
+        val challenge =
+            ensureNotNull(clientAttestationPoP.claims.challenge) {
+                ClientAuthenticationError.InvalidClientAttestationPoPChallenge(
+                    challengeHandler.generateNew(),
+                )
+            }
+        withError({
+            ClientAuthenticationError.InvalidClientAttestationPoPChallenge(it.challenge)
+        }) {
             challengeHandler.validate(challenge.value)
         }
 
@@ -254,46 +297,104 @@ class AttestationBasedClientAuthenticator(
         return clientAttestationPoP
     }
 
-    private fun ClientAuthenticationFlowContext.failure(clientAuthenticationError: ClientAuthenticationError) {
-        val (error, errorDescription) = when (clientAuthenticationError) {
-            ClientAuthenticationError.MissingClientAttestation -> Errors.INVALID_REQUEST to "Missing ${AttestationBasedClientAuthentication.CLIENT_ATTESTATION_HEADER} header"
-            ClientAuthenticationError.InvalidClientAttestation -> AttestationBasedClientAuthentication.INVALID_CLIENT_ATTESTATION_ERROR to "Not a valid Wallet Instance Attestation"
-            ClientAuthenticationError.InvalidClientAttestationSignatureAlgorithm -> AttestationBasedClientAuthentication.INVALID_CLIENT_ATTESTATION_ERROR to "Wallet Instance Attestation must signed with one of the JWS Algorithms advertised in ${AttestationBasedClientAuthentication.CLIENT_ATTESTATION_SUPPORTED_SIGNING_ALGORITHMS}"
-            ClientAuthenticationError.ExpiredClientAttestation -> AttestationBasedClientAuthentication.INVALID_CLIENT_ATTESTATION_ERROR to "Wallet Instance Attestation is expired"
-            ClientAuthenticationError.StaleClientAttestation -> AttestationBasedClientAuthentication.USE_FRESH_ATTESTATION_ERROR to "Stale Wallet Instance Attestation"
-            ClientAuthenticationError.InactiveClientAttestation -> AttestationBasedClientAuthentication.INVALID_CLIENT_ATTESTATION_ERROR to "Wallet Instance Attestation is not active"
-            ClientAuthenticationError.ClientNotFound -> Errors.INVALID_CLIENT to "Client not found"
-            ClientAuthenticationError.InactiveClient -> Errors.INVALID_CLIENT to "Client is not active"
-            ClientAuthenticationError.ClientAttestationIssuerNotTrusted -> AttestationBasedClientAuthentication.INVALID_CLIENT_ATTESTATION_ERROR to "The issuer of the Wallet Instance Attestation is not trusted"
-            ClientAuthenticationError.ClientStatusIssuerNotTrusted -> AttestationBasedClientAuthentication.INVALID_CLIENT_ATTESTATION_ERROR to "The issuer of the Client Status of the Wallet Instance Attestation is not trusted"
-            ClientAuthenticationError.InvalidClientStatus -> AttestationBasedClientAuthentication.INVALID_CLIENT_ATTESTATION_ERROR to "The Client Status of the Wallet Instance Attestation is not Valid"
-            ClientAuthenticationError.MissingClientId -> Errors.INVALID_REQUEST to "${OAuth2Constants.CLIENT_ID} form parameter is required for public clients"
-            ClientAuthenticationError.ClientIdMismatch -> Errors.INVALID_REQUEST to "${OAuth2Constants.CLIENT_ID} form parameter does not match the subject of Wallet Instance Attestation"
-            ClientAuthenticationError.MissingClientAttestationPoP -> Errors.INVALID_REQUEST to "Missing ${AttestationBasedClientAuthentication.CLIENT_ATTESTATION_POP_HEADER} header"
-            ClientAuthenticationError.InvalidClientAttestationPoP -> AttestationBasedClientAuthentication.INVALID_CLIENT_ATTESTATION_ERROR to "Not a valid Client Attestation PoP"
-            ClientAuthenticationError.InvalidClientAttestationPoPSignatureAlgorithm -> AttestationBasedClientAuthentication.INVALID_CLIENT_ATTESTATION_ERROR to "Client Attestation PoP must be signed with one of the JWS Algorithms advertised in ${AttestationBasedClientAuthentication.CLIENT_ATTESTATION_POP_SUPPORTED_SIGNING_ALGORITHMS}"
-            ClientAuthenticationError.InvalidClientAttestationPoPSignature -> AttestationBasedClientAuthentication.INVALID_CLIENT_ATTESTATION_ERROR to "The signature of the Client Attestation PoP is not valid"
-            ClientAuthenticationError.InvalidClientAttestationPoPIssuer -> AttestationBasedClientAuthentication.INVALID_CLIENT_ATTESTATION_ERROR to "The issuer of the Client Attestation PoP is not valid"
-            ClientAuthenticationError.InvalidClientAttestationPoPAudience -> AttestationBasedClientAuthentication.INVALID_CLIENT_ATTESTATION_ERROR to "The audience of the Client Attestation PoP is not valid"
-            ClientAuthenticationError.StaleClientAttestationPoP -> AttestationBasedClientAuthentication.INVALID_CLIENT_ATTESTATION_ERROR to "Stale Client Attestation PoP"
-            is ClientAuthenticationError.InvalidClientAttestationPoPChallenge -> AttestationBasedClientAuthentication.USE_ATTESTATION_CHALLENGE_ERROR to "The Client Attestation PoP does not contain a valid Challenge"
-            ClientAuthenticationError.InactiveClientAttestationPoP -> AttestationBasedClientAuthentication.INVALID_CLIENT_ATTESTATION_ERROR to "The Client Attestation PoP is not active"
-        }
-        val headers = when (clientAuthenticationError) {
-            is ClientAuthenticationError.InvalidClientAttestationPoPChallenge -> mapOf(AttestationBasedClientAuthentication.CLIENT_ATTESTATION_CHALLENGE_HEADER to clientAuthenticationError.useAttestationChallenge.value)
-            else -> emptyMap()
-        }
-        val flowError = when (clientAuthenticationError) {
-            ClientAuthenticationError.ClientNotFound -> AuthenticationFlowError.CLIENT_NOT_FOUND
-            ClientAuthenticationError.InactiveClient -> AuthenticationFlowError.CLIENT_DISABLED
-            else -> AuthenticationFlowError.INVALID_CLIENT_CREDENTIALS
-        }
+    private fun ClientAuthenticationFlowContext.failure(
+        clientAuthenticationError: ClientAuthenticationError,
+    ) {
+        val (error, errorDescription) =
+            when (clientAuthenticationError) {
+                ClientAuthenticationError.MissingClientAttestation ->
+                    Errors.INVALID_REQUEST to
+                        "Missing ${AttestationBasedClientAuthentication.CLIENT_ATTESTATION_HEADER} header"
+                ClientAuthenticationError.InvalidClientAttestation ->
+                    AttestationBasedClientAuthentication.INVALID_CLIENT_ATTESTATION_ERROR to
+                        "Not a valid Wallet Instance Attestation"
+                ClientAuthenticationError.InvalidClientAttestationSignatureAlgorithm ->
+                    AttestationBasedClientAuthentication.INVALID_CLIENT_ATTESTATION_ERROR to
+                        "Wallet Instance Attestation must signed with one of the JWS Algorithms advertised in ${AttestationBasedClientAuthentication.CLIENT_ATTESTATION_SUPPORTED_SIGNING_ALGORITHMS}"
+                ClientAuthenticationError.ExpiredClientAttestation ->
+                    AttestationBasedClientAuthentication.INVALID_CLIENT_ATTESTATION_ERROR to
+                        "Wallet Instance Attestation is expired"
+                ClientAuthenticationError.StaleClientAttestation ->
+                    AttestationBasedClientAuthentication.USE_FRESH_ATTESTATION_ERROR to
+                        "Stale Wallet Instance Attestation"
+                ClientAuthenticationError.InactiveClientAttestation ->
+                    AttestationBasedClientAuthentication.INVALID_CLIENT_ATTESTATION_ERROR to
+                        "Wallet Instance Attestation is not active"
+                ClientAuthenticationError.ClientNotFound ->
+                    Errors.INVALID_CLIENT to "Client not found"
+                ClientAuthenticationError.InactiveClient ->
+                    Errors.INVALID_CLIENT to "Client is not active"
+                ClientAuthenticationError.ClientAttestationIssuerNotTrusted ->
+                    AttestationBasedClientAuthentication.INVALID_CLIENT_ATTESTATION_ERROR to
+                        "The issuer of the Wallet Instance Attestation is not trusted"
+                ClientAuthenticationError.ClientStatusIssuerNotTrusted ->
+                    AttestationBasedClientAuthentication.INVALID_CLIENT_ATTESTATION_ERROR to
+                        "The issuer of the Client Status of the Wallet Instance Attestation is not trusted"
+                ClientAuthenticationError.InvalidClientStatus ->
+                    AttestationBasedClientAuthentication.INVALID_CLIENT_ATTESTATION_ERROR to
+                        "The Client Status of the Wallet Instance Attestation is not Valid"
+                ClientAuthenticationError.MissingClientId ->
+                    Errors.INVALID_REQUEST to
+                        "${OAuth2Constants.CLIENT_ID} form parameter is required for public clients"
+                ClientAuthenticationError.ClientIdMismatch ->
+                    Errors.INVALID_REQUEST to
+                        "${OAuth2Constants.CLIENT_ID} form parameter does not match the subject of Wallet Instance Attestation"
+                ClientAuthenticationError.MissingClientAttestationPoP ->
+                    Errors.INVALID_REQUEST to
+                        "Missing ${AttestationBasedClientAuthentication.CLIENT_ATTESTATION_POP_HEADER} header"
+                ClientAuthenticationError.InvalidClientAttestationPoP ->
+                    AttestationBasedClientAuthentication.INVALID_CLIENT_ATTESTATION_ERROR to
+                        "Not a valid Client Attestation PoP"
+                ClientAuthenticationError.InvalidClientAttestationPoPSignatureAlgorithm ->
+                    AttestationBasedClientAuthentication.INVALID_CLIENT_ATTESTATION_ERROR to
+                        "Client Attestation PoP must be signed with one of the JWS Algorithms advertised in ${AttestationBasedClientAuthentication.CLIENT_ATTESTATION_POP_SUPPORTED_SIGNING_ALGORITHMS}"
+                ClientAuthenticationError.InvalidClientAttestationPoPSignature ->
+                    AttestationBasedClientAuthentication.INVALID_CLIENT_ATTESTATION_ERROR to
+                        "The signature of the Client Attestation PoP is not valid"
+                ClientAuthenticationError.InvalidClientAttestationPoPIssuer ->
+                    AttestationBasedClientAuthentication.INVALID_CLIENT_ATTESTATION_ERROR to
+                        "The issuer of the Client Attestation PoP is not valid"
+                ClientAuthenticationError.InvalidClientAttestationPoPAudience ->
+                    AttestationBasedClientAuthentication.INVALID_CLIENT_ATTESTATION_ERROR to
+                        "The audience of the Client Attestation PoP is not valid"
+                ClientAuthenticationError.StaleClientAttestationPoP ->
+                    AttestationBasedClientAuthentication.INVALID_CLIENT_ATTESTATION_ERROR to
+                        "Stale Client Attestation PoP"
+                is ClientAuthenticationError.InvalidClientAttestationPoPChallenge ->
+                    AttestationBasedClientAuthentication.USE_ATTESTATION_CHALLENGE_ERROR to
+                        "The Client Attestation PoP does not contain a valid Challenge"
+                ClientAuthenticationError.InactiveClientAttestationPoP ->
+                    AttestationBasedClientAuthentication.INVALID_CLIENT_ATTESTATION_ERROR to
+                        "The Client Attestation PoP is not active"
+            }
+        val headers =
+            when (clientAuthenticationError) {
+                is ClientAuthenticationError.InvalidClientAttestationPoPChallenge ->
+                    mapOf(
+                        AttestationBasedClientAuthentication.CLIENT_ATTESTATION_CHALLENGE_HEADER to
+                            clientAuthenticationError.useAttestationChallenge.value,
+                    )
+                else -> emptyMap()
+            }
+        val flowError =
+            when (clientAuthenticationError) {
+                ClientAuthenticationError.ClientNotFound -> AuthenticationFlowError.CLIENT_NOT_FOUND
+                ClientAuthenticationError.InactiveClient -> AuthenticationFlowError.CLIENT_DISABLED
+                else -> AuthenticationFlowError.INVALID_CLIENT_CREDENTIALS
+            }
 
-        val response = Response.fromResponse(
-            ClientAuthUtil.errorResponse(Response.Status.BAD_REQUEST.statusCode, error, errorDescription),
-        ).apply {
-            headers.forEach { (name, value) -> header(name, value) }
-        }.build()
+        val response =
+            Response.fromResponse(
+                    ClientAuthUtil.errorResponse(
+                        Response.Status.BAD_REQUEST.statusCode,
+                        error,
+                        errorDescription,
+                    ),
+                )
+                .apply {
+                    headers.forEach { (name, value) -> header(name, value) }
+                }
+                .build()
 
         log.warn("Failed to authenticate Client: $clientAuthenticationError")
         client = null
@@ -313,68 +414,84 @@ class AttestationBasedClientAuthenticator(
 
 private sealed interface ClientAuthenticationError {
     data object MissingClientAttestation : ClientAuthenticationError
+
     data object InvalidClientAttestation : ClientAuthenticationError
+
     data object InvalidClientAttestationSignatureAlgorithm : ClientAuthenticationError
+
     data object ExpiredClientAttestation : ClientAuthenticationError
+
     data object StaleClientAttestation : ClientAuthenticationError
+
     data object InactiveClientAttestation : ClientAuthenticationError
+
     data object ClientNotFound : ClientAuthenticationError
+
     data object InactiveClient : ClientAuthenticationError
+
     data object ClientAttestationIssuerNotTrusted : ClientAuthenticationError
+
     data object ClientStatusIssuerNotTrusted : ClientAuthenticationError
+
     data object InvalidClientStatus : ClientAuthenticationError
+
     data object MissingClientId : ClientAuthenticationError
+
     data object ClientIdMismatch : ClientAuthenticationError
+
     data object MissingClientAttestationPoP : ClientAuthenticationError
+
     data object InvalidClientAttestationPoP : ClientAuthenticationError
+
     data object InvalidClientAttestationPoPSignatureAlgorithm : ClientAuthenticationError
+
     data object InvalidClientAttestationPoPSignature : ClientAuthenticationError
+
     data object InvalidClientAttestationPoPIssuer : ClientAuthenticationError
+
     data object InvalidClientAttestationPoPAudience : ClientAuthenticationError
+
     data object StaleClientAttestationPoP : ClientAuthenticationError
-    data class InvalidClientAttestationPoPChallenge(val useAttestationChallenge: Challenge) : ClientAuthenticationError
+
+    data class InvalidClientAttestationPoPChallenge(val useAttestationChallenge: Challenge) :
+        ClientAuthenticationError
+
     data object InactiveClientAttestationPoP : ClientAuthenticationError
 }
 
-class ClientAuthenticatorConfig(private val client: ClientModel, private val authenticator: AuthenticatorConfigModel?) {
+class ClientAuthenticatorConfig(
+    private val client: ClientModel,
+    private val authenticator: AuthenticatorConfigModel?,
+) {
 
     val trustValidatorServiceUrl: Url?
-        get() = get(TRUST_VALIDATOR_SERVICE_URL)
-            ?.takeIf { it.isNotBlank() }
-            ?.let { Url.parse(it) }
+        get() = get(TRUST_VALIDATOR_SERVICE_URL)?.takeIf { it.isNotBlank() }?.let { Url.parse(it) }
 
     val clockSkew: Duration
-        get() = get(CLOCK_SKEW)
-            ?.toIntOrNull()
-            ?.seconds
-            ?.takeIf { it >= Duration.ZERO }
-            ?: DEFAULT_CLOCK_SKEW
+        get() =
+            get(CLOCK_SKEW)?.toIntOrNull()?.seconds?.takeIf { it >= Duration.ZERO }
+                ?: DEFAULT_CLOCK_SKEW
 
     val clientAttestationMaxAge: Duration
-        get() = get(CLIENT_ATTESTATION_MAX_AGE)
-            ?.toIntOrNull()
-            ?.seconds
-            ?.takeIf { it >= Duration.ZERO }
-            ?: DEFAULT_CLIENT_ATTESTATION_MAX_AGE
+        get() =
+            get(CLIENT_ATTESTATION_MAX_AGE)?.toIntOrNull()?.seconds?.takeIf { it >= Duration.ZERO }
+                ?: DEFAULT_CLIENT_ATTESTATION_MAX_AGE
 
     val clientAttestationPoPMaxAge: Duration
-        get() = get(CLIENT_ATTESTATION_POP_MAX_AGE)
-            ?.toIntOrNull()
-            ?.seconds
-            ?.takeIf { it.isPositive() }
-            ?: DEFAULT_CLIENT_ATTESTATION_POP_MAX_AGE
+        get() =
+            get(CLIENT_ATTESTATION_POP_MAX_AGE)?.toIntOrNull()?.seconds?.takeIf { it.isPositive() }
+                ?: DEFAULT_CLIENT_ATTESTATION_POP_MAX_AGE
 
     val verifyClientAttestationIssuer: Boolean
-        get() = get(CLIENT_ATTESTATION_VERIFY_ISSUER)
-            ?.toBoolean()
-            ?: DEFAULT_CLIENT_ATTESTATION_VERIFY_ISSUER
+        get() =
+            get(CLIENT_ATTESTATION_VERIFY_ISSUER)?.toBoolean()
+                ?: DEFAULT_CLIENT_ATTESTATION_VERIFY_ISSUER
 
     val verifyClientStatusIssuer: Boolean
-        get() = get(CLIENT_STATUS_VERIFY_ISSUER)
-            ?.toBoolean()
-            ?: DEFAULT_CLIENT_STATUS_VERIFY_ISSUER
+        get() = get(CLIENT_STATUS_VERIFY_ISSUER)?.toBoolean() ?: DEFAULT_CLIENT_STATUS_VERIFY_ISSUER
 
-    operator fun get(name: String): String? = (client.getAttribute(name) ?: authenticator?.config[name])
+    operator fun get(name: String): String? =
+        (client.getAttribute(name) ?: authenticator?.config[name])
 
     companion object {
         const val TRUST_VALIDATOR_SERVICE_URL = "trustValidator.serviceUrl"
@@ -403,24 +520,33 @@ private val ClientAuthenticationFlowContext.issuer: Url
     get() = Url.parse(Urls.realmIssuer(session.context.uri.baseUri, realm.name))
 
 private val ClientAuthenticationFlowContext.hasFormParameters: Boolean
-    get() = httpRequest.httpHeaders.mediaType?.isCompatible(MediaType.APPLICATION_FORM_URLENCODED_TYPE) ?: false
+    get() =
+        httpRequest.httpHeaders.mediaType?.isCompatible(MediaType.APPLICATION_FORM_URLENCODED_TYPE)
+            ?: false
 
 private val ClientAuthenticationFlowContext.formParameters: MultivaluedMap<String, String>
     get() = httpRequest.decodedFormParameters
 
 class AttestationBasedClientAuthenticatorFactory : ClientAuthenticatorFactory {
-    override fun create(): ClientAuthenticator = AttestationBasedClientAuthenticator(createHttpClient(), Clock.System)
+    override fun create(): ClientAuthenticator =
+        AttestationBasedClientAuthenticator(createHttpClient(), Clock.System)
 
-    override fun create(session: KeycloakSession): ClientAuthenticator = AttestationBasedClientAuthenticator(createHttpClient(), Clock.System)
+    override fun create(session: KeycloakSession): ClientAuthenticator =
+        AttestationBasedClientAuthenticator(createHttpClient(), Clock.System)
 
     override fun isConfigurable(): Boolean = true
 
-    override fun getAdapterConfiguration(session: KeycloakSession, client: ClientModel): Map<String, Any?> = emptyMap()
+    override fun getAdapterConfiguration(
+        session: KeycloakSession,
+        client: ClientModel,
+    ): Map<String, Any?> = emptyMap()
 
-    override fun getProtocolAuthenticatorMethods(loginProtocol: String): Set<String> = when (loginProtocol) {
-        OIDCLoginProtocol.LOGIN_PROTOCOL -> setOf(AttestationBasedClientAuthentication.AUTHENTICATION_METHOD)
-        else -> emptySet()
-    }
+    override fun getProtocolAuthenticatorMethods(loginProtocol: String): Set<String> =
+        when (loginProtocol) {
+            OIDCLoginProtocol.LOGIN_PROTOCOL ->
+                setOf(AttestationBasedClientAuthentication.AUTHENTICATION_METHOD)
+            else -> emptySet()
+        }
 
     override fun init(config: Config.Scope) {
         // no-op
@@ -440,66 +566,76 @@ class AttestationBasedClientAuthenticatorFactory : ClientAuthenticatorFactory {
 
     override fun getReferenceCategory(): String = "client-attestation"
 
-    override fun getRequirementChoices(): Array<AuthenticationExecutionModel.Requirement> = ConfigurableAuthenticatorFactory.REQUIREMENT_CHOICES
+    override fun getRequirementChoices(): Array<AuthenticationExecutionModel.Requirement> =
+        ConfigurableAuthenticatorFactory.REQUIREMENT_CHOICES
 
     override fun isUserSetupAllowed(): Boolean = false
 
-    override fun getHelpText(): String = "Authenticates OAuth Clients using a Client Attestation JWT, and a Client Attestation PoP JWT bound to a server-issued challenge."
+    override fun getHelpText(): String =
+        "Authenticates OAuth Clients using a Client Attestation JWT, and a Client Attestation PoP JWT bound to a server-issued challenge."
 
-    override fun getConfigProperties(): List<ProviderConfigProperty> = ProviderConfigurationBuilder.create()
-        .property()
-        .name(ClientAuthenticatorConfig.TRUST_VALIDATOR_SERVICE_URL)
-        .type(ProviderConfigProperty.STRING_TYPE)
-        .defaultValue(null)
-        .label("Trust Validator Service URL")
-        .helpText("URL of the Trust Validator Service. When blank, no trust verification is performed.")
-        .add()
-        .property()
-        .name(ClientAuthenticatorConfig.CLOCK_SKEW)
-        .type(ProviderConfigProperty.INTEGER_TYPE)
-        .defaultValue(0)
-        .label("Clock Skew")
-        .helpText("Allowed clock skew in seconds. When negative, clock skew is 0.")
-        .add()
-        .property()
-        .name(ClientAuthenticatorConfig.CLIENT_ATTESTATION_MAX_AGE)
-        .type(ProviderConfigProperty.INTEGER_TYPE)
-        .defaultValue(86400)
-        .label("Client Attestation Max Age")
-        .helpText("Maximum age of the Client Attestation in seconds. When 0, or negative, defaults to 24 hours.")
-        .add()
-        .property()
-        .name(ClientAuthenticatorConfig.CLIENT_ATTESTATION_POP_MAX_AGE)
-        .type(ProviderConfigProperty.INTEGER_TYPE)
-        .defaultValue(15)
-        .label("Client Attestation PoP Max Age")
-        .helpText("Maximum age of the Client Attestation PoP in seconds. When 0, or negative, defaults to 15 seconds.")
-        .add()
-        .property()
-        .name(ClientAuthenticatorConfig.CLIENT_ATTESTATION_VERIFY_ISSUER)
-        .type(ProviderConfigProperty.BOOLEAN_TYPE)
-        .defaultValue(ClientAuthenticatorConfig.DEFAULT_CLIENT_ATTESTATION_VERIFY_ISSUER)
-        .label("Verify Client Attestation Issuer")
-        .helpText("Check whether the Issuer of a Client Attestation is trusted or not.")
-        .add()
-        .property()
-        .name(ClientAuthenticatorConfig.CLIENT_STATUS_VERIFY_ISSUER)
-        .type(ProviderConfigProperty.BOOLEAN_TYPE)
-        .defaultValue(ClientAuthenticatorConfig.DEFAULT_CLIENT_STATUS_VERIFY_ISSUER)
-        .label("Verify Client Status Issuer")
-        .helpText("Check whether the Issuer of a Client Status is trusted or not.")
-        .add()
-        .build()
+    override fun getConfigProperties(): List<ProviderConfigProperty> =
+        ProviderConfigurationBuilder.create()
+            .property()
+            .name(ClientAuthenticatorConfig.TRUST_VALIDATOR_SERVICE_URL)
+            .type(ProviderConfigProperty.STRING_TYPE)
+            .defaultValue(null)
+            .label("Trust Validator Service URL")
+            .helpText(
+                "URL of the Trust Validator Service. When blank, no trust verification is performed.",
+            )
+            .add()
+            .property()
+            .name(ClientAuthenticatorConfig.CLOCK_SKEW)
+            .type(ProviderConfigProperty.INTEGER_TYPE)
+            .defaultValue(0)
+            .label("Clock Skew")
+            .helpText("Allowed clock skew in seconds. When negative, clock skew is 0.")
+            .add()
+            .property()
+            .name(ClientAuthenticatorConfig.CLIENT_ATTESTATION_MAX_AGE)
+            .type(ProviderConfigProperty.INTEGER_TYPE)
+            .defaultValue(86400)
+            .label("Client Attestation Max Age")
+            .helpText(
+                "Maximum age of the Client Attestation in seconds. When 0, or negative, defaults to 24 hours.",
+            )
+            .add()
+            .property()
+            .name(ClientAuthenticatorConfig.CLIENT_ATTESTATION_POP_MAX_AGE)
+            .type(ProviderConfigProperty.INTEGER_TYPE)
+            .defaultValue(15)
+            .label("Client Attestation PoP Max Age")
+            .helpText(
+                "Maximum age of the Client Attestation PoP in seconds. When 0, or negative, defaults to 15 seconds.",
+            )
+            .add()
+            .property()
+            .name(ClientAuthenticatorConfig.CLIENT_ATTESTATION_VERIFY_ISSUER)
+            .type(ProviderConfigProperty.BOOLEAN_TYPE)
+            .defaultValue(ClientAuthenticatorConfig.DEFAULT_CLIENT_ATTESTATION_VERIFY_ISSUER)
+            .label("Verify Client Attestation Issuer")
+            .helpText("Check whether the Issuer of a Client Attestation is trusted or not.")
+            .add()
+            .property()
+            .name(ClientAuthenticatorConfig.CLIENT_STATUS_VERIFY_ISSUER)
+            .type(ProviderConfigProperty.BOOLEAN_TYPE)
+            .defaultValue(ClientAuthenticatorConfig.DEFAULT_CLIENT_STATUS_VERIFY_ISSUER)
+            .label("Verify Client Status Issuer")
+            .helpText("Check whether the Issuer of a Client Status is trusted or not.")
+            .add()
+            .build()
 
     override fun getConfigPropertiesPerClient(): List<ProviderConfigProperty> = configProperties
 
     override fun dependsOn(): Set<Class<out Provider>> = setOf(ChallengeHandler::class.java)
 
-    private fun createHttpClient(): HttpClient = HttpClient(Java) {
-        install(ContentNegotiation) {
-            json()
+    private fun createHttpClient(): HttpClient =
+        HttpClient(Java) {
+            install(ContentNegotiation) {
+                json()
+            }
         }
-    }
 
     companion object {
         const val ID = "abca-draft07"

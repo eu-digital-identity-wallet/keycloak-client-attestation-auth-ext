@@ -27,7 +27,8 @@ import kotlinx.serialization.json.JsonObject
 object ECKeyJsonObjectSerializer : KSerializer<ECKey> {
     private val serializer = JsonObject.serializer()
 
-    override val descriptor: SerialDescriptor = SerialDescriptor("ECKeyJsonObject", serializer.descriptor)
+    override val descriptor: SerialDescriptor =
+        SerialDescriptor("ECKeyJsonObject", serializer.descriptor)
 
     override fun serialize(encoder: Encoder, value: ECKey) {
         val serialized = Json.decodeFromString<JsonObject>(value.toJSONString())
@@ -40,6 +41,4 @@ object ECKeyJsonObjectSerializer : KSerializer<ECKey> {
     }
 }
 
-typealias JsonObjectECKey =
-    @Serializable(with = ECKeyJsonObjectSerializer::class)
-    ECKey
+typealias JsonObjectECKey = @Serializable(with = ECKeyJsonObjectSerializer::class) ECKey

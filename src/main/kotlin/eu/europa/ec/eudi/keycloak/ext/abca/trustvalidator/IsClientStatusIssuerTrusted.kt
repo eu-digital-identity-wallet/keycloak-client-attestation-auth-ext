@@ -25,6 +25,7 @@ fun interface IsClientStatusIssuerTrusted : suspend (NonEmptyList<X509Certificat
     }
 }
 
-fun IsClientStatusIssuerTrusted(trustValidator: TrustValidator): IsClientStatusIssuerTrusted = { chain ->
-    trustValidator.isTrusted(chain, VerificationContext.WALLET_OR_KEY_STORAGE_STATUS)
-}
+fun IsClientStatusIssuerTrusted(trustValidator: TrustValidator): IsClientStatusIssuerTrusted =
+    { chain ->
+        trustValidator.isTrusted(chain, VerificationContext.WALLET_OR_KEY_STORAGE_STATUS)
+    }

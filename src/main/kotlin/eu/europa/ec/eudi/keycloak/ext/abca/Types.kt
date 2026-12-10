@@ -25,10 +25,14 @@ value class NonBlankString private constructor(val value: String) {
     }
 
     companion object {
-        fun ofOrNull(value: String): NonBlankString? = value.takeIf { it.isNotBlank() }?.let(::NonBlankString)
-        fun of(value: String): NonBlankString = ofOrNull(value) ?: throw IllegalArgumentException("value cannot be blank")
+        fun ofOrNull(value: String): NonBlankString? =
+            value.takeIf { it.isNotBlank() }?.let(::NonBlankString)
+
+        fun of(value: String): NonBlankString =
+            ofOrNull(value) ?: throw IllegalArgumentException("value cannot be blank")
     }
 }
 
 fun String.toNonBlankStringOrNull(): NonBlankString? = NonBlankString.ofOrNull(this)
+
 fun String.toNonBlankString(): NonBlankString = NonBlankString.of(this)

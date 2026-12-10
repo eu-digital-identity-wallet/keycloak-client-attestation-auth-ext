@@ -19,7 +19,8 @@ import arrow.core.nonEmptySetOf
 import com.nimbusds.jose.JWSAlgorithm
 
 /**
- * [OAuth 2.0 Attestation-Based Client Authentication](https://www.ietf.org/archive/id/draft-ietf-oauth-attestation-based-client-auth-07.html)
+ * [OAuth 2.0 Attestation-Based Client
+ * Authentication](https://www.ietf.org/archive/id/draft-ietf-oauth-attestation-based-client-auth-07.html)
  */
 object AttestationBasedClientAuthentication {
     // Client authentication method
@@ -39,8 +40,10 @@ object AttestationBasedClientAuthentication {
     const val ATTESTATION_CHALLENGE_CLAIM = "attestation_challenge"
 
     // OAuth2 Authorization Server Metadata
-    const val CLIENT_ATTESTATION_SUPPORTED_SIGNING_ALGORITHMS = "client_attestation_signing_alg_values_supported"
-    const val CLIENT_ATTESTATION_POP_SUPPORTED_SIGNING_ALGORITHMS = "client_attestation_pop_signing_alg_values_supported"
+    const val CLIENT_ATTESTATION_SUPPORTED_SIGNING_ALGORITHMS =
+        "client_attestation_signing_alg_values_supported"
+    const val CLIENT_ATTESTATION_POP_SUPPORTED_SIGNING_ALGORITHMS =
+        "client_attestation_pop_signing_alg_values_supported"
     const val CHALLENGE_ENDPOINT = "challenge_endpoint"
 
     // Errors
@@ -50,19 +53,20 @@ object AttestationBasedClientAuthentication {
 }
 
 /**
- * [Specification of Wallet Unit Attestations (WUA) used in issuance of PID and Attestations](https://github.com/eu-digital-identity-wallet/eudi-doc-standards-and-technical-specifications/blob/main/docs/technical-specifications/ts3-wallet-unit-attestation.md)
+ * [Specification of Wallet Unit Attestations (WUA) used in issuance of PID and
+ * Attestations](https://github.com/eu-digital-identity-wallet/eudi-doc-standards-and-technical-specifications/blob/main/docs/technical-specifications/ts3-wallet-unit-attestation.md)
  */
 object TS3 {
     const val WALLET_VERSION_CLAIM = "wallet_version"
-    const val WALLET_SOLUTION_CERTIFICATION_INFORMATION_CLAIM = "wallet_solution_certification_information"
+    const val WALLET_SOLUTION_CERTIFICATION_INFORMATION_CLAIM =
+        "wallet_solution_certification_information"
     const val CLIENT_STATUS_CLAIM = "client_status"
 
-    val ALLOWED_ALGORITHMS = nonEmptySetOf(JWSAlgorithm.ES256, JWSAlgorithm.ES384, JWSAlgorithm.ES512)
+    val ALLOWED_ALGORITHMS =
+        nonEmptySetOf(JWSAlgorithm.ES256, JWSAlgorithm.ES384, JWSAlgorithm.ES512)
 }
 
-/**
- * [JSON Web Token (JWT)](https://www.rfc-editor.org/info/rfc7519/)
- */
+/** [JSON Web Token (JWT)](https://www.rfc-editor.org/info/rfc7519/) */
 object RFC7519 {
     const val ISSUER_CLAIM = "iss"
     const val SUBJECT_CLAIM = "sub"
@@ -74,7 +78,8 @@ object RFC7519 {
 }
 
 /**
- * [OpenID for Verifiable Credential Issuance 1.0](https://openid.net/specs/openid-4-verifiable-credential-issuance-1_0.html)
+ * [OpenID for Verifiable Credential Issuance
+ * 1.0](https://openid.net/specs/openid-4-verifiable-credential-issuance-1_0.html)
  */
 object OpenId4VCI {
     const val WALLET_NAME_CLAIM = "wallet_name"
@@ -93,7 +98,8 @@ object TokenStatusList {
 }
 
 /**
- * [Proof-of-Possession Key Semantics for JSON Web Tokens (JWTs)](https://datatracker.ietf.org/doc/html/rfc7800)
+ * [Proof-of-Possession Key Semantics for JSON Web Tokens
+ * (JWTs)](https://datatracker.ietf.org/doc/html/rfc7800)
  */
 object RFC7800 {
     const val CONFIRMATION_CLAIM = "cnf"

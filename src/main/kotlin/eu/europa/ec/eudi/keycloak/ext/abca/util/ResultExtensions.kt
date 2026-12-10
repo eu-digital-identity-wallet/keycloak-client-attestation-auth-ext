@@ -17,14 +17,15 @@ package eu.europa.ec.eudi.keycloak.ext.abca.util
 
 import arrow.core.NonFatal
 
-fun <T : Any> Result<T>.mapError(convert: (Throwable) -> Throwable): Result<T> = fold(
-    { this },
-    {
-        val converted = convert(it)
-        if (NonFatal(converted)) {
-            Result.failure(converted)
-        } else {
-            throw converted
-        }
-    },
-)
+fun <T : Any> Result<T>.mapError(convert: (Throwable) -> Throwable): Result<T> =
+    fold(
+        { this },
+        {
+            val converted = convert(it)
+            if (NonFatal(converted)) {
+                Result.failure(converted)
+            } else {
+                throw converted
+            }
+        },
+    )

@@ -28,9 +28,12 @@ value class Challenge private constructor(val value: String) {
 
     companion object {
         fun ofOrNull(value: String): Challenge? = value.takeIf { it.isNotBlank() }?.let(::Challenge)
-        fun of(value: String): Challenge = ofOrNull(value) ?: throw IllegalArgumentException("value cannot be blank")
+
+        fun of(value: String): Challenge =
+            ofOrNull(value) ?: throw IllegalArgumentException("value cannot be blank")
     }
 }
 
 fun String.toChallengeOrNull(): Challenge? = Challenge.ofOrNull(this)
+
 fun String.toChallenge(): Challenge = Challenge.of(this)

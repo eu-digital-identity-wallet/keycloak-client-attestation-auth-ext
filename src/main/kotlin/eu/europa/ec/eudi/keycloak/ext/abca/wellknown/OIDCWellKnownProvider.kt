@@ -22,12 +22,12 @@ import eu.europa.ec.eudi.keycloak.ext.abca.util.context.invoke
 import eu.europa.ec.eudi.keycloak.ext.abca.util.context.isEnabled
 import org.keycloak.Config
 import org.keycloak.models.KeycloakSession
-import org.keycloak.services.Urls
-import org.keycloak.services.resource.RealmResourceProvider
 import org.keycloak.protocol.oauth2.OAuth2WellKnownProviderFactory as KeycloakOAuth2WellKnownProviderFactory
 import org.keycloak.protocol.oidc.OIDCWellKnownProvider as KeycloakOIDCWellKnownProvider
 import org.keycloak.protocol.oidc.OIDCWellKnownProviderFactory as KeycloakOIDCWellKnownProviderFactory
 import org.keycloak.protocol.oidc.representations.OIDCConfigurationRepresentation as KeycloakOIDCConfigurationRepresentation
+import org.keycloak.services.Urls
+import org.keycloak.services.resource.RealmResourceProvider
 
 class OIDCWellKnownProvider(
     private val session: KeycloakSession,
@@ -38,17 +38,20 @@ class OIDCWellKnownProvider(
         OIDCConfigurationRepresentation(super.config as KeycloakOIDCConfigurationRepresentation)
             .apply {
                 if (isEnabled<RealmResourceProvider>(ChallengeRealmResourceProviderFactory.ID)) {
-                    challengeEndpoint = Urls.realmBase(session.context.uri.baseUri)
-                        .path("{realm}")
-                        .path(ChallengeRealmResourceProviderFactory.ID)
-                        .build(session.context.realm.name)
-                        .toString()
+                    challengeEndpoint =
+                        Urls.realmBase(session.context.uri.baseUri)
+                            .path("{realm}")
+                            .path(ChallengeRealmResourceProviderFactory.ID)
+                            .build(session.context.realm.name)
+                            .toString()
                 }
 
-                if (AttestationBasedClientAuthentication.AUTHENTICATION_METHOD in tokenEndpointAuthMethodsSupported) {
-                    val algorithms = TS3.ALLOWED_ALGORITHMS
-                        .filter { it.isEnabled() }
-                        .map { it.name }
+                if (
+                    AttestationBasedClientAuthentication.AUTHENTICATION_METHOD in
+                        tokenEndpointAuthMethodsSupported
+                ) {
+                    val algorithms =
+                        TS3.ALLOWED_ALGORITHMS.filter { it.isEnabled() }.map { it.name }
 
                     clientAttestationSigningAlgValuesSupported = algorithms
                     clientAttestationPopSigningAlgValuesSupported = algorithms
@@ -60,7 +63,8 @@ class OIDCWellKnownProvider(
 class OIDCWellKnownProviderFactory : KeycloakOIDCWellKnownProviderFactory() {
     private var includeClientScopes: Boolean = true
 
-    override fun create(session: KeycloakSession): OIDCWellKnownProvider = OIDCWellKnownProvider(session, openidConfigOverride, includeClientScopes)
+    override fun create(session: KeycloakSession): OIDCWellKnownProvider =
+        OIDCWellKnownProvider(session, openidConfigOverride, includeClientScopes)
 
     override fun init(config: Config.Scope) {
         super.init(config)
@@ -75,7 +79,8 @@ class OIDCWellKnownProviderFactory : KeycloakOIDCWellKnownProviderFactory() {
 class OAuth2WellKnownProviderFactory : KeycloakOAuth2WellKnownProviderFactory() {
     private var includeClientScopes: Boolean = true
 
-    override fun create(session: KeycloakSession): OIDCWellKnownProvider = OIDCWellKnownProvider(session, openidConfigOverride, includeClientScopes)
+    override fun create(session: KeycloakSession): OIDCWellKnownProvider =
+        OIDCWellKnownProvider(session, openidConfigOverride, includeClientScopes)
 
     override fun init(config: Config.Scope) {
         super.init(config)

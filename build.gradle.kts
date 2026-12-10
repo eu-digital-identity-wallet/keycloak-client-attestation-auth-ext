@@ -5,12 +5,13 @@ import com.github.jengelman.gradle.plugins.shadow.transformers.ServiceFileTransf
 import com.vanniktech.maven.publish.JavadocJar
 import com.vanniktech.maven.publish.KotlinJvm
 import com.vanniktech.maven.publish.SourcesJar
+import java.net.URI
 import org.jetbrains.dokka.gradle.engine.parameters.VisibilityModifier
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
-import java.net.URI
 
 object Meta {
-    const val BASE_URL = "https://github.com/eu-digital-identity-wallet/keycloak-client-attestation-auth-ext"
+    const val BASE_URL =
+        "https://github.com/eu-digital-identity-wallet/keycloak-client-attestation-auth-ext"
 }
 
 plugins {
@@ -89,23 +90,13 @@ kotlin {
 spotless {
     kotlin {
         target("**/*.kt")
-        ktlint(libs.versions.ktlint.get())
-            .editorConfigOverride(
-                mapOf(
-                    "ktlint_standard_no-wildcard-imports" to "disabled",
-                ),
-            )
+        ktfmt(libs.versions.ktfmt.get()).kotlinlangStyle()
         licenseHeaderFile("FileHeader.txt")
     }
 
     kotlinGradle {
         target("**/*.gradle.kts")
-        ktlint(libs.versions.ktlint.get())
-            .editorConfigOverride(
-                mapOf(
-                    "ktlint_standard_no-wildcard-imports" to "disabled",
-                ),
-            )
+        ktfmt(libs.versions.ktfmt.get()).kotlinlangStyle()
     }
 }
 
@@ -136,15 +127,15 @@ dokka {
     dokkaSourceSets.main {
         documentedVisibilities = setOf(VisibilityModifier.Public, VisibilityModifier.Protected)
 
-        val remoteSourceUrl = System.getenv()["GIT_REF_NAME"]?.let { URI.create("${Meta.BASE_URL}/tree/$it/src") }
-        remoteSourceUrl
-            ?.let {
-                sourceLink {
-                    localDirectory = projectDir.resolve("src")
-                    remoteUrl = it
-                    remoteLineSuffix = "#L"
-                }
+        val remoteSourceUrl =
+            System.getenv()["GIT_REF_NAME"]?.let { URI.create("${Meta.BASE_URL}/tree/$it/src") }
+        remoteSourceUrl?.let {
+            sourceLink {
+                localDirectory = projectDir.resolve("src")
+                remoteUrl = it
+                remoteLineSuffix = "#L"
             }
+        }
     }
 }
 

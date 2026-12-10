@@ -20,7 +20,8 @@ import eu.europa.ec.eudi.keycloak.ext.abca.util.provider
 import org.keycloak.models.KeycloakSession
 import org.keycloak.provider.Provider
 
-operator fun <T> KeycloakSession.invoke(block: context(KeycloakSession) () -> T): T = context(this) { block() }
+operator fun <T> KeycloakSession.invoke(block: context(KeycloakSession) () -> T): T =
+    context(this) { block() }
 
 context(session: KeycloakSession)
 inline fun <reified P : Provider> isEnabled(id: String): Boolean = session.isEnabled<P>(id)

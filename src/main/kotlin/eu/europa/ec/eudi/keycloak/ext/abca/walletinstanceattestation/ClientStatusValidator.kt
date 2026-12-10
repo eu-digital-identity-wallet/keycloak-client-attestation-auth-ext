@@ -34,27 +34,30 @@ class ClientStatusValidator(
     }
 
     suspend fun isValid(clientStatus: ClientStatus): Boolean {
-        val getStatusListToken = GetStatusListToken.usingJwt(
-            clock,
-            httpClient,
-            verifyStatusListTokenSignature = { serializedStatusListToken, _ ->
-                result {
-                    val statusListToken = SignedJWT.parse(serializedStatusListToken)
-                    require(isSignatureValid(statusListToken)) { "Invalid signature" }
-                }.mapError {
-                    IllegalArgumentException("Status List Token signature is not valid", it)
-                }
-            },
-            skew,
-        )
+        val getStatusListToken =
+            GetStatusListToken.usingJwt(
+                clock,
+                httpClient,
+                verifyStatusListTokenSignature = { serializedStatusListToken, _ ->
+                    result {
+                        val statusListToken = SignedJWT.parse(serializedStatusListToken)
+                        require(isSignatureValid(statusListToken)) { "Invalid signature" }
+                    }
+                        .mapError {
+                            IllegalArgumentException("Status List Token signature is not valid", it)
+                        }
+                },
+                skew,
+            )
 
-        val status = with(GetStatus(getStatusListToken)) {
-            with(clientStatus.status.statusList) {
-                StatusReference(StatusIndex(index.toInt()), uri.toString())
-                    .status(null)
-                    .getOrThrow()
+        val status =
+            with(GetStatus(getStatusListToken)) {
+                with(clientStatus.status.statusList) {
+                    StatusReference(StatusIndex(index.toInt()), uri.toString())
+                        .status(null)
+                        .getOrThrow()
+                }
             }
-        }
         return Status.Valid == status
     }
 }

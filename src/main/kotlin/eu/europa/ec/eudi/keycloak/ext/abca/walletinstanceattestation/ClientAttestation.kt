@@ -36,24 +36,30 @@ import eu.europa.ec.eudi.keycloak.ext.abca.serialization.InstantEpochSecondsSeri
 import eu.europa.ec.eudi.keycloak.ext.abca.serialization.JsonObjectECKey
 import eu.europa.ec.eudi.keycloak.ext.abca.tokenstatuslist.Status
 import eu.europa.ec.eudi.keycloak.ext.abca.util.decodeAs
+import java.security.cert.X509Certificate
+import java.security.interfaces.ECPublicKey
+import kotlin.time.Instant
 import kotlinx.serialization.Required
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
-import java.security.cert.X509Certificate
-import java.security.interfaces.ECPublicKey
-import kotlin.time.Instant
 
-data class ClientAttestation private constructor(
+data class ClientAttestation
+private constructor(
     val jwt: SignedJWT,
     val claims: WalletInstanceAttestationClaims,
 ) {
     val x5c: NonEmptyList<X509Certificate>
-        get() = jwt.header.x509CertChain.toNonEmptyListOrThrow().map { X509CertUtils.parseWithException(it.decode()) }
+        get() =
+            jwt.header.x509CertChain.toNonEmptyListOrThrow().map {
+                X509CertUtils.parseWithException(it.decode())
+            }
 
     val signingKey: ECPublicKey
-        get() = X509CertUtils.parseWithException(jwt.header.x509CertChain.first().decode()).publicKey as ECPublicKey
+        get() =
+            X509CertUtils.parseWithException(jwt.header.x509CertChain.first().decode()).publicKey
+                as ECPublicKey
 
     val signatureAlgorithm: JWSAlgorithm
         get() = jwt.header.algorithm
@@ -63,17 +69,25 @@ data class ClientAttestation private constructor(
 
     companion object {
         fun ofOrNull(value: String): ClientAttestation? = tryParse(value).getOrNull()
-        fun of(value: String): ClientAttestation = tryParse(value).getOrElse { throw IllegalArgumentException("value is not a valid Client Attestation", it) }
+
+        fun of(value: String): ClientAttestation =
+            tryParse(value).getOrElse {
+                throw IllegalArgumentException("value is not a valid Client Attestation", it)
+            }
 
         fun tryParse(value: String): Result<ClientAttestation> = result {
             val jwt = SignedJWT.parse(value)
 
-            jwt.header.requireType(JOSEObjectType(AttestationBasedClientAuthentication.CLIENT_ATTESTATION_JWT_TYPE))
+            jwt.header.requireType(
+                JOSEObjectType(AttestationBasedClientAuthentication.CLIENT_ATTESTATION_JWT_TYPE),
+            )
             jwt.header.requireAlgorithmOneOf(TS3.ALLOWED_ALGORITHMS)
 
-            val x5c = requireNotNull(jwt.header.x509CertChain?.toNonEmptyListOrNull()) {
-                "Client Attestation is missing the 'x5c' claim in the JWSHeader"
-            }.map { X509CertUtils.parseWithException(it.decode()) }
+            val x5c =
+                requireNotNull(jwt.header.x509CertChain?.toNonEmptyListOrNull()) {
+                        "Client Attestation is missing the 'x5c' claim in the JWSHeader"
+                    }
+                    .map { X509CertUtils.parseWithException(it.decode()) }
 
             val signingKey = x5c.first().publicKey
             require(signingKey is ECPublicKey) {
@@ -104,13 +118,16 @@ data class WalletInstanceAttestationClaims(
     @SerialName(OpenId4VCI.WALLET_LINK_CLAIM) val walletLink: Url? = null,
     @SerialName(TokenStatusList.STATUS_CLAIM) val status: Status? = null,
     @Required @SerialName(TS3.WALLET_VERSION_CLAIM) val walletVersion: NonBlankString,
-    @Required @SerialName(TS3.WALLET_SOLUTION_CERTIFICATION_INFORMATION_CLAIM) val walletSolutionCertificationInformation: JsonElement,
+    @Required
+    @SerialName(TS3.WALLET_SOLUTION_CERTIFICATION_INFORMATION_CLAIM)
+    val walletSolutionCertificationInformation: JsonElement,
     @Required @SerialName(TS3.CLIENT_STATUS_CLAIM) val clientStatus: ClientStatus,
 )
 
 @Serializable
 @JsonIgnoreUnknownKeys
-data class Confirmation private constructor(
+data class Confirmation
+private constructor(
     @Required @SerialName(RFC7800.JWK_METHOD_CLAIM) val jwk: JsonObjectECKey,
 ) {
     init {
@@ -119,23 +136,23 @@ data class Confirmation private constructor(
 
     companion object {
         fun ofOrNull(jwk: ECKey): Confirmation? = jwk.takeIf { !it.isPrivate }?.let(::Confirmation)
-        fun of(jwk: ECKey): Confirmation = ofOrNull(jwk) ?: throw IllegalArgumentException("jwk must not be private")
+
+        fun of(jwk: ECKey): Confirmation =
+            ofOrNull(jwk) ?: throw IllegalArgumentException("jwk must not be private")
     }
 }
 
 @Serializable
 data class ClientStatus(
-    @Required
-    @SerialName(TokenStatusList.STATUS_CLAIM)
-    val status: Status,
-
+    @Required @SerialName(TokenStatusList.STATUS_CLAIM) val status: Status,
     @Required
     @SerialName(RFC7519.EXPIRES_AT_CLAIM)
     @Serializable(with = InstantEpochSecondsSerializer::class)
     val expiresAt: Instant,
 )
 
-data class ClientAttestationPoP private constructor(
+data class ClientAttestationPoP
+private constructor(
     val jwt: SignedJWT,
     val claims: ClientAttestationPoPClaims,
 ) {
@@ -144,12 +161,20 @@ data class ClientAttestationPoP private constructor(
 
     companion object {
         fun ofOrNull(value: String): ClientAttestationPoP? = tryParse(value).getOrNull()
-        fun of(value: String): ClientAttestationPoP = tryParse(value).getOrElse { throw IllegalArgumentException("value is not a valid Client Attestation PoP", it) }
+
+        fun of(value: String): ClientAttestationPoP =
+            tryParse(value).getOrElse {
+                throw IllegalArgumentException("value is not a valid Client Attestation PoP", it)
+            }
 
         fun tryParse(value: String): Result<ClientAttestationPoP> = result {
             val jwt = SignedJWT.parse(value)
 
-            jwt.header.requireType(JOSEObjectType(AttestationBasedClientAuthentication.CLIENT_ATTESTATION_POP_JWT_TYPE))
+            jwt.header.requireType(
+                JOSEObjectType(
+                    AttestationBasedClientAuthentication.CLIENT_ATTESTATION_POP_JWT_TYPE,
+                ),
+            )
             jwt.header.requireAlgorithmOneOf(TS3.ALLOWED_ALGORITHMS)
 
             val claims = jwt.jwtClaimsSet.decodeAs<ClientAttestationPoPClaims>()
@@ -165,7 +190,8 @@ data class ClientAttestationPoPClaims(
     @Required @SerialName(RFC7519.AUDIENCE_CLAIM) val audience: Audience,
     @Required @SerialName(RFC7519.JWT_ID_CLAIM) val jwtId: NonBlankString,
     @Required @SerialName(RFC7519.ISSUED_AT_CLAIM) val issuedAt: EpochSecondsInstant,
-    @SerialName(AttestationBasedClientAuthentication.CHALLENGE_CLAIM) val challenge: Challenge? = null,
+    @SerialName(AttestationBasedClientAuthentication.CHALLENGE_CLAIM)
+    val challenge: Challenge? = null,
     @SerialName(RFC7519.NOT_BEFORE_CLAIM) val notBefore: EpochSecondsInstant? = null,
 )
 

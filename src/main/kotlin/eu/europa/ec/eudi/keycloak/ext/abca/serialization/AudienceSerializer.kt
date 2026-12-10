@@ -23,24 +23,27 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonTransformingSerializer
 
-object AudienceSerializer : JsonTransformingSerializer<NonEmptyList<NonBlankString>>(NonEmptyListSerializer(NonBlankString.serializer())) {
-    override fun transformSerialize(element: JsonElement): JsonElement = when (element) {
-        is JsonArray ->
-            if (1 == element.size) {
-                element.first()
-            } else {
-                element
-            }
+object AudienceSerializer :
+    JsonTransformingSerializer<NonEmptyList<NonBlankString>>(
+        NonEmptyListSerializer(NonBlankString.serializer()),
+    ) {
+    override fun transformSerialize(element: JsonElement): JsonElement =
+        when (element) {
+            is JsonArray ->
+                if (1 == element.size) {
+                    element.first()
+                } else {
+                    element
+                }
 
-        else -> element
-    }
+            else -> element
+        }
 
-    override fun transformDeserialize(element: JsonElement): JsonElement = when (element) {
-        !is JsonArray -> JsonArray(listOf(element))
-        else -> element
-    }
+    override fun transformDeserialize(element: JsonElement): JsonElement =
+        when (element) {
+            !is JsonArray -> JsonArray(listOf(element))
+            else -> element
+        }
 }
 
-typealias Audience =
-    @Serializable(with = AudienceSerializer::class)
-    NonEmptyList<NonBlankString>
+typealias Audience = @Serializable(with = AudienceSerializer::class) NonEmptyList<NonBlankString>

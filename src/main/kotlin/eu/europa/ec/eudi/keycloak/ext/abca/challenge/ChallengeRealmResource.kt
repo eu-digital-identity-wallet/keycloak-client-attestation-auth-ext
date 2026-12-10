@@ -26,6 +26,9 @@ import jakarta.ws.rs.Produces
 import jakarta.ws.rs.core.CacheControl
 import jakarta.ws.rs.core.MediaType
 import jakarta.ws.rs.core.Response
+import java.util.*
+import kotlin.time.Clock
+import kotlin.time.toJavaInstant
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.Required
 import kotlinx.serialization.SerialName
@@ -38,25 +41,19 @@ import org.keycloak.provider.Provider
 import org.keycloak.services.cors.Cors
 import org.keycloak.services.resource.RealmResourceProvider
 import org.keycloak.services.resource.RealmResourceProviderFactory
-import java.util.*
-import kotlin.time.Clock
-import kotlin.time.toJavaInstant
 
 interface ChallengeRealmResource {
 
-    @Path("")
-    @POST
-    @Produces(MediaType.APPLICATION_JSON)
-    fun generateNew(): Response
+    @Path("") @POST @Produces(MediaType.APPLICATION_JSON) fun generateNew(): Response
 
-    @Path("")
-    @OPTIONS
-    fun preflight(): Response
+    @Path("") @OPTIONS fun preflight(): Response
 }
 
 @Serializable
 private data class ChallengeResponse(
-    @Required @SerialName(AttestationBasedClientAuthentication.ATTESTATION_CHALLENGE_CLAIM) val challenge: Challenge,
+    @Required
+    @SerialName(AttestationBasedClientAuthentication.ATTESTATION_CHALLENGE_CLAIM)
+    val challenge: Challenge,
 )
 
 class DefaultChallengeRealmResource(
@@ -72,10 +69,10 @@ class DefaultChallengeRealmResource(
         }
         val challengeResponse = ChallengeResponse(challenge)
 
-        val builder = Response.ok(Json.encodeToString(challengeResponse), MediaType.APPLICATION_JSON)
-            .cacheControl(
-                CacheControl()
-                    .apply {
+        val builder =
+            Response.ok(Json.encodeToString(challengeResponse), MediaType.APPLICATION_JSON)
+                .cacheControl(
+                    CacheControl().apply {
                         isPrivate = false
                         isNoCache = true
                         isNoStore = true
@@ -83,13 +80,14 @@ class DefaultChallengeRealmResource(
                         isMustRevalidate = true
                         isProxyRevalidate = true
                     },
-            )
-            .header(HttpHeaders.Pragma, "no-cache")
-            .expires(Date.from(clock.now().toJavaInstant()))
+                )
+                .header(HttpHeaders.Pragma, "no-cache")
+                .expires(Date.from(clock.now().toJavaInstant()))
         return cors.add(builder)
     }
 
-    override fun preflight(): Response = cors.preflight().allowedMethods(HttpMethod.POST).add(Response.ok())
+    override fun preflight(): Response =
+        cors.preflight().allowedMethods(HttpMethod.POST).add(Response.ok())
 }
 
 class ChallengeRealmResourceProvider(private val session: KeycloakSession) : RealmResourceProvider {
@@ -101,7 +99,8 @@ class ChallengeRealmResourceProvider(private val session: KeycloakSession) : Rea
 }
 
 class ChallengeRealmResourceProviderFactory : RealmResourceProviderFactory {
-    override fun create(session: KeycloakSession): ChallengeRealmResourceProvider = ChallengeRealmResourceProvider(session)
+    override fun create(session: KeycloakSession): ChallengeRealmResourceProvider =
+        ChallengeRealmResourceProvider(session)
 
     override fun init(config: Config.Scope) {
         // no-op
