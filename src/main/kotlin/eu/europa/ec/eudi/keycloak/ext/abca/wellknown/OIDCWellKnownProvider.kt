@@ -51,7 +51,7 @@ class OIDCWellKnownProvider(
                         .map { it.name }
 
                     clientAttestationSigningAlgValuesSupported = algorithms
-                    clientAttestationPoPSigningAlgValuesSupported = algorithms
+                    clientAttestationPopSigningAlgValuesSupported = algorithms
                 }
             }
     }

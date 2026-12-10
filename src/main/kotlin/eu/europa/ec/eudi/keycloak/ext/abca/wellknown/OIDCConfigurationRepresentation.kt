@@ -23,12 +23,6 @@ import org.keycloak.protocol.oidc.representations.OIDCConfigurationRepresentatio
 class OIDCConfigurationRepresentation(
     @JsonProperty(AttestationBasedClientAuthentication.CHALLENGE_ENDPOINT)
     var challengeEndpoint: String? = null,
-
-    @JsonProperty(AttestationBasedClientAuthentication.CLIENT_ATTESTATION_SUPPORTED_SIGNING_ALGORITHMS)
-    var clientAttestationSigningAlgValuesSupported: List<String>? = null,
-
-    @JsonProperty(AttestationBasedClientAuthentication.CLIENT_ATTESTATION_POP_SUPPORTED_SIGNING_ALGORITHMS)
-    var clientAttestationPoPSigningAlgValuesSupported: List<String>? = null,
 ) : KeycloakOIDCConfigurationRepresentation()
 
 fun OIDCConfigurationRepresentation(source: KeycloakOIDCConfigurationRepresentation): OIDCConfigurationRepresentation = JsonSerialization.valueFromString(
