@@ -21,6 +21,7 @@ import eu.europa.ec.eudi.keycloak.ext.abca.walletinstanceattestation.ClientStatu
 import org.keycloak.crypto.SignatureProvider
 import org.keycloak.models.KeycloakSession
 import org.keycloak.provider.Provider
+import kotlin.reflect.KProperty
 
 internal var KeycloakSession.clientStatus: ClientStatus?
     get() = getAttribute(TS3.CLIENT_STATUS_CLAIM, ClientStatus::class.java)
@@ -32,3 +33,8 @@ inline fun <reified P : Provider> KeycloakSession.isEnabled(id: String): Boolean
 fun KeycloakSession.isEnabled(algorithm: JWSAlgorithm): Boolean = isEnabled<SignatureProvider>(algorithm.name)
 
 inline fun <reified P : Provider> KeycloakSession.provider(): P = checkNotNull(getProvider(P::class.java))
+
+inline operator fun <reified T : Provider> KeycloakSession.getValue(
+    thisRef: Any?,
+    property: KProperty<*>,
+): T = provider<T>()

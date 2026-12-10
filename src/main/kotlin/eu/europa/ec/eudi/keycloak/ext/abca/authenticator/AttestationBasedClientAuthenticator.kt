@@ -36,15 +36,14 @@ import eu.europa.ec.eudi.keycloak.ext.abca.util.clientStatus
 import eu.europa.ec.eudi.keycloak.ext.abca.util.context.ensure
 import eu.europa.ec.eudi.keycloak.ext.abca.util.context.ensureNotNull
 import eu.europa.ec.eudi.keycloak.ext.abca.util.dropNanos
+import eu.europa.ec.eudi.keycloak.ext.abca.util.getValue
 import eu.europa.ec.eudi.keycloak.ext.abca.util.isEnabled
-import eu.europa.ec.eudi.keycloak.ext.abca.util.provider
 import eu.europa.ec.eudi.keycloak.ext.abca.walletinstanceattestation.ClientAttestation
 import eu.europa.ec.eudi.keycloak.ext.abca.walletinstanceattestation.ClientAttestationPoP
 import eu.europa.ec.eudi.keycloak.ext.abca.walletinstanceattestation.ClientStatusValidator
 import io.ktor.client.*
 import io.ktor.client.engine.java.*
 import io.ktor.client.plugins.contentnegotiation.*
-import io.ktor.http.*
 import io.ktor.serialization.kotlinx.json.*
 import jakarta.ws.rs.core.HttpHeaders
 import jakarta.ws.rs.core.MediaType
@@ -238,7 +237,7 @@ class AttestationBasedClientAuthenticator(
             ClientAuthenticationError.StaleClientAttestationPoP
         }
 
-        val challengeHandler = session.provider<ChallengeHandler>()
+        val challengeHandler: ChallengeHandler by session
         val challenge = ensureNotNull(clientAttestationPoP.claims.challenge) {
             ClientAuthenticationError.InvalidClientAttestationPoPChallenge(challengeHandler.generateNew())
         }
