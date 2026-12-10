@@ -16,7 +16,7 @@
 package eu.europa.ec.eudi.keycloak.ext.abca.challenge
 
 import eu.europa.ec.eudi.keycloak.ext.abca.AttestationBasedClientAuthentication
-import eu.europa.ec.eudi.keycloak.ext.abca.util.provider
+import eu.europa.ec.eudi.keycloak.ext.abca.util.getValue
 import io.ktor.http.*
 import jakarta.ws.rs.HttpMethod
 import jakarta.ws.rs.OPTIONS
@@ -63,7 +63,7 @@ class DefaultChallengeRealmResource(
     session: KeycloakSession,
     private val clock: Clock = Clock.System,
 ) : ChallengeRealmResource {
-    private val challengeHandler = session.provider<ChallengeHandler>()
+    private val challengeHandler: ChallengeHandler by session
     private val cors = Cors.builder().allowAllOrigins()
 
     override fun generateNew(): Response {
