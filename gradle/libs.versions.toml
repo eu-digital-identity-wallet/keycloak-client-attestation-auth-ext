@@ -1,5 +1,5 @@
 [versions]
-kotlin = "2.3.10"
+kotlin = "2.4.21"
 java = "21"
 keycloak = "26.6.2"
 spotless = "8.7.0"
