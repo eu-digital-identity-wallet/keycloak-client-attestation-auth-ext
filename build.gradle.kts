@@ -25,13 +25,13 @@ repositories {
 }
 
 dependencies {
-    implementation(enforcedPlatform(libs.kotlin.bom))
-    implementation(enforcedPlatform(libs.kotlinx.serialization.bom))
-    implementation(enforcedPlatform(libs.kotlinx.coroutines.bom))
-    implementation(enforcedPlatform(libs.ktor.bom))
-    implementation(enforcedPlatform(libs.arrow.stack))
-    implementation(enforcedPlatform(libs.keycloak.dependencies.server.all))
-    testImplementation(enforcedPlatform(libs.jersey.bom))
+    implementation(platform(libs.kotlin.bom))
+    implementation(platform(libs.kotlinx.serialization.bom))
+    implementation(platform(libs.kotlinx.coroutines.bom))
+    implementation(platform(libs.ktor.bom))
+    implementation(platform(libs.arrow.stack))
+    implementation(platform(libs.keycloak.dependencies.server.all))
+    testImplementation(platform(libs.jersey.bom))
 
     implementation(libs.kotlin.stdlib)
     testImplementation(libs.kotlin.test)
@@ -101,6 +101,7 @@ spotless {
             )
         licenseHeaderFile("FileHeader.txt")
     }
+
     kotlinGradle {
         target("**/*.gradle.kts")
         ktlint(libs.versions.ktlint.get())
@@ -153,10 +154,4 @@ mavenPublishing {
             url = "${Meta.BASE_URL}/actions"
         }
     }
-}
-
-tasks.withType<GenerateModuleMetadata> {
-    suppressedValidationErrors.addAll(
-        "enforced-platform",
-    )
 }
