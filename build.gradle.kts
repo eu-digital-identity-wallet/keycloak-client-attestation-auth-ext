@@ -6,9 +6,7 @@ import com.vanniktech.maven.publish.JavadocJar
 import com.vanniktech.maven.publish.KotlinJvm
 import com.vanniktech.maven.publish.SourcesJar
 import org.jetbrains.dokka.gradle.engine.parameters.VisibilityModifier
-import org.jetbrains.kotlin.gradle.dsl.JvmDefaultMode
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
-import org.jetbrains.kotlin.gradle.dsl.KotlinVersion
 import java.net.URI
 
 object Meta {
@@ -75,11 +73,7 @@ kotlin {
 
     target {
         compilerOptions {
-            javaParameters = true
-            jvmDefault = JvmDefaultMode.ENABLE
             jvmTarget = JvmTarget.fromTarget(libs.versions.java.get())
-            apiVersion = KotlinVersion.DEFAULT
-            languageVersion = KotlinVersion.DEFAULT
             optIn.addAll(
                 "kotlinx.serialization.ExperimentalSerializationApi",
                 "kotlin.contracts.ExperimentalContracts",
@@ -87,8 +81,6 @@ kotlin {
             )
             freeCompilerArgs.addAll(
                 "-Xconsistent-data-class-copy-visibility",
-                "-Xcontext-parameters",
-                "-Xannotation-default-target=param-property",
             )
         }
     }
