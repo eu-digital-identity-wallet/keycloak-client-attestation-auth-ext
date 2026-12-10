@@ -14,7 +14,7 @@ arrow = "2.3.0.1"
 dokka = "2.3.0"
 maven-publish = "0.37.0"
 uri-kmp = "0.0.21"
-mockk = "1.14.11"
+mockk = "1.14.13"
 
 [libraries]
 # Kotlin
