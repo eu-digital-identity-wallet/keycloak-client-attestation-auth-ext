@@ -32,12 +32,9 @@ import eu.europa.ec.eudi.keycloak.ext.abca.toNonBlankString
 import eu.europa.ec.eudi.keycloak.ext.abca.trustvalidator.IsClientAttestationIssuerTrusted
 import eu.europa.ec.eudi.keycloak.ext.abca.trustvalidator.IsClientStatusIssuerTrusted
 import eu.europa.ec.eudi.keycloak.ext.abca.trustvalidator.TrustValidator
-import eu.europa.ec.eudi.keycloak.ext.abca.util.clientStatus
+import eu.europa.ec.eudi.keycloak.ext.abca.util.*
 import eu.europa.ec.eudi.keycloak.ext.abca.util.context.ensure
 import eu.europa.ec.eudi.keycloak.ext.abca.util.context.ensureNotNull
-import eu.europa.ec.eudi.keycloak.ext.abca.util.dropNanos
-import eu.europa.ec.eudi.keycloak.ext.abca.util.getValue
-import eu.europa.ec.eudi.keycloak.ext.abca.util.isEnabled
 import eu.europa.ec.eudi.keycloak.ext.abca.walletinstanceattestation.ClientAttestation
 import eu.europa.ec.eudi.keycloak.ext.abca.walletinstanceattestation.ClientAttestationPoP
 import eu.europa.ec.eudi.keycloak.ext.abca.walletinstanceattestation.ClientStatusValidator
@@ -60,9 +57,11 @@ import org.keycloak.Config
 import org.keycloak.OAuth2Constants
 import org.keycloak.authentication.*
 import org.keycloak.authentication.authenticators.client.ClientAuthUtil
+import org.keycloak.common.Profile
 import org.keycloak.events.Errors
 import org.keycloak.models.*
 import org.keycloak.protocol.oidc.OIDCLoginProtocol
+import org.keycloak.provider.EnvironmentDependentProviderFactory
 import org.keycloak.provider.Provider
 import org.keycloak.provider.ProviderConfigProperty
 import org.keycloak.provider.ProviderConfigurationBuilder
@@ -71,7 +70,14 @@ import org.keycloak.services.Urls
 internal class AttestationBasedClientAuthenticator(
     private val httpClient: HttpClient,
     private val clock: Clock,
-) : ClientAuthenticator {
+) : ClientAuthenticator, EnvironmentDependentProviderFactory {
+    override fun isSupported(config: Config.Scope): Boolean {
+        context(log) {
+            Profile.Feature.CLIENT_AUTH_ABCA.warnIfEnabled()
+        }
+        return true
+    }
+
     override fun authenticateClient(context: ClientAuthenticationFlowContext) {
         runBlocking {
             with(context) {

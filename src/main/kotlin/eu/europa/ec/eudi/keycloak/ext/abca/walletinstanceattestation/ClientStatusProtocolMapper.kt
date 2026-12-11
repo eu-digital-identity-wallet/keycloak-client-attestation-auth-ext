@@ -23,12 +23,16 @@ import arrow.core.raise.option
 import com.fasterxml.jackson.core.type.TypeReference
 import eu.europa.ec.eudi.keycloak.ext.abca.TS3
 import eu.europa.ec.eudi.keycloak.ext.abca.util.clientStatus
+import eu.europa.ec.eudi.keycloak.ext.abca.util.warnIfEnabled
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.serialization.json.Json
 import org.jboss.logging.Logger
+import org.keycloak.Config
+import org.keycloak.common.Profile
 import org.keycloak.models.*
 import org.keycloak.protocol.oidc.mappers.*
+import org.keycloak.provider.EnvironmentDependentProviderFactory
 import org.keycloak.provider.ProviderConfigProperty
 import org.keycloak.representations.AccessToken
 import org.keycloak.representations.AccessTokenResponse
@@ -40,7 +44,15 @@ public class ClientStatusProtocolMapper(private val clock: Clock = Clock.System)
     AbstractOIDCProtocolMapper(),
     OIDCAccessTokenMapper,
     OIDCAccessTokenResponseMapper,
-    TokenIntrospectionTokenMapper {
+    TokenIntrospectionTokenMapper,
+    EnvironmentDependentProviderFactory {
+
+    override fun isSupported(config: Config.Scope): Boolean {
+        context(LOGGER) {
+            Profile.Feature.CLIENT_AUTH_ABCA.warnIfEnabled()
+        }
+        return true
+    }
 
     override fun getDisplayCategory(): String = TOKEN_MAPPER_CATEGORY
 

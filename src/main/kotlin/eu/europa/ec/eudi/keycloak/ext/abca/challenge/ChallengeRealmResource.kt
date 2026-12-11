@@ -17,12 +17,10 @@ package eu.europa.ec.eudi.keycloak.ext.abca.challenge
 
 import eu.europa.ec.eudi.keycloak.ext.abca.AttestationBasedClientAuthentication
 import eu.europa.ec.eudi.keycloak.ext.abca.util.getValue
+import eu.europa.ec.eudi.keycloak.ext.abca.util.warnIfEnabled
 import io.ktor.http.*
+import jakarta.ws.rs.*
 import jakarta.ws.rs.HttpMethod
-import jakarta.ws.rs.OPTIONS
-import jakarta.ws.rs.POST
-import jakarta.ws.rs.Path
-import jakarta.ws.rs.Produces
 import jakarta.ws.rs.core.CacheControl
 import jakarta.ws.rs.core.MediaType
 import jakarta.ws.rs.core.Response
@@ -34,9 +32,12 @@ import kotlinx.serialization.Required
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import org.jboss.logging.Logger
 import org.keycloak.Config
+import org.keycloak.common.Profile
 import org.keycloak.models.KeycloakSession
 import org.keycloak.models.KeycloakSessionFactory
+import org.keycloak.provider.EnvironmentDependentProviderFactory
 import org.keycloak.provider.Provider
 import org.keycloak.services.cors.Cors
 import org.keycloak.services.resource.RealmResourceProvider
@@ -99,7 +100,15 @@ public class ChallengeRealmResourceProvider(private val session: KeycloakSession
     }
 }
 
-public class ChallengeRealmResourceProviderFactory : RealmResourceProviderFactory {
+public class ChallengeRealmResourceProviderFactory :
+    RealmResourceProviderFactory, EnvironmentDependentProviderFactory {
+    override fun isSupported(config: Config.Scope): Boolean {
+        context(log) {
+            Profile.Feature.CLIENT_AUTH_ABCA.warnIfEnabled()
+        }
+        return true
+    }
+
     override fun create(session: KeycloakSession): ChallengeRealmResourceProvider =
         ChallengeRealmResourceProvider(session)
 
@@ -121,5 +130,6 @@ public class ChallengeRealmResourceProviderFactory : RealmResourceProviderFactor
 
     public companion object {
         public const val ID: String = "challenge"
+        private val log = Logger.getLogger(ChallengeRealmResourceProviderFactory::class.java)
     }
 }

@@ -20,12 +20,16 @@ import eu.europa.ec.eudi.keycloak.ext.abca.TS3
 import eu.europa.ec.eudi.keycloak.ext.abca.challenge.ChallengeRealmResourceProviderFactory
 import eu.europa.ec.eudi.keycloak.ext.abca.util.context.invoke
 import eu.europa.ec.eudi.keycloak.ext.abca.util.context.isEnabled
+import eu.europa.ec.eudi.keycloak.ext.abca.util.warnIfEnabled
+import org.jboss.logging.Logger
 import org.keycloak.Config
+import org.keycloak.common.Profile
 import org.keycloak.models.KeycloakSession
 import org.keycloak.protocol.oauth2.OAuth2WellKnownProviderFactory as KeycloakOAuth2WellKnownProviderFactory
 import org.keycloak.protocol.oidc.OIDCWellKnownProvider as KeycloakOIDCWellKnownProvider
 import org.keycloak.protocol.oidc.OIDCWellKnownProviderFactory as KeycloakOIDCWellKnownProviderFactory
 import org.keycloak.protocol.oidc.representations.OIDCConfigurationRepresentation as KeycloakOIDCConfigurationRepresentation
+import org.keycloak.provider.EnvironmentDependentProviderFactory
 import org.keycloak.services.Urls
 import org.keycloak.services.resource.RealmResourceProvider
 
@@ -60,8 +64,16 @@ public class OIDCWellKnownProvider(
     }
 }
 
-public class OIDCWellKnownProviderFactory : KeycloakOIDCWellKnownProviderFactory() {
+public class OIDCWellKnownProviderFactory :
+    KeycloakOIDCWellKnownProviderFactory(), EnvironmentDependentProviderFactory {
     private var includeClientScopes: Boolean = true
+
+    override fun isSupported(config: Config.Scope): Boolean {
+        context(log) {
+            Profile.Feature.CLIENT_AUTH_ABCA.warnIfEnabled()
+        }
+        return true
+    }
 
     override fun create(session: KeycloakSession): OIDCWellKnownProvider =
         OIDCWellKnownProvider(session, openidConfigOverride, includeClientScopes)
@@ -71,13 +83,25 @@ public class OIDCWellKnownProviderFactory : KeycloakOIDCWellKnownProviderFactory
         includeClientScopes = config.getBoolean("include-client-scopes", true)
     }
 
-    override fun getPriority(): Int = super.priority + 1
+    override fun getPriority(): Int = super<KeycloakOIDCWellKnownProviderFactory>.priority + 1
 
     override fun isAvailableViaServerMetadata(): Boolean = true
+
+    private companion object {
+        private val log = Logger.getLogger(OIDCWellKnownProviderFactory::class.java)
+    }
 }
 
-public class OAuth2WellKnownProviderFactory : KeycloakOAuth2WellKnownProviderFactory() {
+public class OAuth2WellKnownProviderFactory :
+    KeycloakOAuth2WellKnownProviderFactory(), EnvironmentDependentProviderFactory {
     private var includeClientScopes: Boolean = true
+
+    override fun isSupported(config: Config.Scope): Boolean {
+        context(log) {
+            Profile.Feature.CLIENT_AUTH_ABCA.warnIfEnabled()
+        }
+        return true
+    }
 
     override fun create(session: KeycloakSession): OIDCWellKnownProvider =
         OIDCWellKnownProvider(session, openidConfigOverride, includeClientScopes)
@@ -87,7 +111,11 @@ public class OAuth2WellKnownProviderFactory : KeycloakOAuth2WellKnownProviderFac
         includeClientScopes = config.getBoolean("include-client-scopes", true)
     }
 
-    override fun getPriority(): Int = super.priority + 1
+    override fun getPriority(): Int = super<KeycloakOAuth2WellKnownProviderFactory>.priority + 1
 
     override fun isAvailableViaServerMetadata(): Boolean = true
+
+    private companion object {
+        private val log = Logger.getLogger(OAuth2WellKnownProviderFactory::class.java)
+    }
 }

@@ -79,6 +79,11 @@ This project provides the following Keycloak Providers implementing parts of the
   - Windows distribution: <keycloak_install>\providers
 - Restart Keycloak.
 
+> [!WARNING]
+>
+> This extension has not been tested alongside Keycloak's Attestation-Based Client Authentication (client-auth-abca) feature.
+> Expect potential compatibility issues when this feature is enabled.
+
 ## Entry points (SPIs)
 - Challenge handler: 
     - src\main\resources\META-INF\services\org.keycloak.provider.Spi -> eu.europa.ec.eudi.keycloak.ext.abca.challenge.ChallengeHandlerSpi
