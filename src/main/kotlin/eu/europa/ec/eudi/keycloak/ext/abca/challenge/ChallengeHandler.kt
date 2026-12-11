@@ -19,6 +19,7 @@ import arrow.core.raise.context.Raise
 import arrow.core.raise.context.ensureNotNull
 import arrow.core.raise.context.option
 import eu.europa.ec.eudi.keycloak.ext.abca.util.context.ensure
+import eu.europa.ec.eudi.keycloak.ext.abca.util.warnIfEnabled
 import java.security.SecureRandom
 import kotlin.io.encoding.Base64
 import kotlin.random.asKotlinRandom
@@ -28,9 +29,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import org.jboss.logging.Logger
 import org.keycloak.Config
+import org.keycloak.common.Profile
 import org.keycloak.models.KeycloakSession
 import org.keycloak.models.KeycloakSessionFactory
+import org.keycloak.provider.EnvironmentDependentProviderFactory
 import org.keycloak.provider.Provider
 import org.keycloak.provider.ProviderFactory
 import org.keycloak.provider.Spi
@@ -174,9 +178,17 @@ public interface ChallengeHandlerProviderFactory : ProviderFactory<ChallengeHand
     }
 }
 
-public class DefaultChallengeHandlerProviderFactory : ChallengeHandlerProviderFactory {
+public class DefaultChallengeHandlerProviderFactory :
+    ChallengeHandlerProviderFactory, EnvironmentDependentProviderFactory {
     private lateinit var bytes: ChallengeBytes
     private lateinit var lifespan: ChallengeLifespan
+
+    override fun isSupported(config: Config.Scope): Boolean {
+        context(log) {
+            Profile.Feature.CLIENT_AUTH_ABCA.warnIfEnabled()
+        }
+        return true
+    }
 
     override fun create(session: KeycloakSession): ChallengeHandler =
         DefaultChallengeHandler(session, bytes, lifespan)
@@ -189,6 +201,10 @@ public class DefaultChallengeHandlerProviderFactory : ChallengeHandlerProviderFa
     }
 
     override fun getId(): String = "default"
+
+    private companion object {
+        private val log = Logger.getLogger(DefaultChallengeHandlerProviderFactory::class.java)
+    }
 }
 
 public class ChallengeHandlerSpi : Spi {
