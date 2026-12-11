@@ -17,21 +17,18 @@ package eu.europa.ec.eudi.keycloak.ext.abca.wellknown
 
 import com.fasterxml.jackson.annotation.JsonProperty
 import eu.europa.ec.eudi.keycloak.ext.abca.AttestationBasedClientAuthentication
-import org.keycloak.util.JsonSerialization
 import org.keycloak.protocol.oidc.representations.OIDCConfigurationRepresentation as KeycloakOIDCConfigurationRepresentation
+import org.keycloak.util.JsonSerialization
 
-class OIDCConfigurationRepresentation(
+public class OIDCConfigurationRepresentation(
     @JsonProperty(AttestationBasedClientAuthentication.CHALLENGE_ENDPOINT)
-    var challengeEndpoint: String? = null,
-
-    @JsonProperty(AttestationBasedClientAuthentication.CLIENT_ATTESTATION_SUPPORTED_SIGNING_ALGORITHMS)
-    var clientAttestationSigningAlgValuesSupported: List<String>? = null,
-
-    @JsonProperty(AttestationBasedClientAuthentication.CLIENT_ATTESTATION_POP_SUPPORTED_SIGNING_ALGORITHMS)
-    var clientAttestationPoPSigningAlgValuesSupported: List<String>? = null,
+    public var challengeEndpoint: String? = null,
 ) : KeycloakOIDCConfigurationRepresentation()
 
-fun OIDCConfigurationRepresentation(source: KeycloakOIDCConfigurationRepresentation): OIDCConfigurationRepresentation = JsonSerialization.valueFromString(
-    JsonSerialization.writeValueAsString(source),
-    OIDCConfigurationRepresentation::class.java,
-)
+internal fun OIDCConfigurationRepresentation(
+    source: KeycloakOIDCConfigurationRepresentation,
+): OIDCConfigurationRepresentation =
+    JsonSerialization.valueFromString(
+        JsonSerialization.writeValueAsString(source),
+        OIDCConfigurationRepresentation::class.java,
+    )

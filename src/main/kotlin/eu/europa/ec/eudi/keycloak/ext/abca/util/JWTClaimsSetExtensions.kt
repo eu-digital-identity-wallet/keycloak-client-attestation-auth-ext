@@ -20,8 +20,8 @@ import com.nimbusds.jose.util.JSONObjectUtils
 import com.nimbusds.jwt.JWTClaimsSet
 import kotlinx.serialization.json.Json
 
-inline fun <reified T> JWTClaimsSet.tryDecodeAs(): Result<T> = result {
-    Json.decodeFromString<T>(JSONObjectUtils.toJSONString(toJSONObject()))
+internal inline fun <reified T> JWTClaimsSet.tryDecodeAs(): Result<T> = result {
+    Json.decodeFromString<T>(JSONObjectUtils.toJSONString(toJSONObject(true)))
 }
 
-inline fun <reified T> JWTClaimsSet.decodeAs(): T = tryDecodeAs<T>().getOrThrow()
+internal inline fun <reified T> JWTClaimsSet.decodeAs(): T = tryDecodeAs<T>().getOrThrow()

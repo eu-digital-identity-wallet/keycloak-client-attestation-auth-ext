@@ -24,12 +24,12 @@ import kotlinx.serialization.json.JsonIgnoreUnknownKeys
 
 @Serializable
 @JsonIgnoreUnknownKeys
-data class Status(
+internal data class Status(
     @Required @SerialName(TokenStatusList.STATUS_LIST_CLAIM) val statusList: StatusList,
 )
 
 @Serializable
-data class StatusList(
+internal data class StatusList(
     @Required @SerialName(TokenStatusList.INDEX_CLAIM) val index: UInt,
     @Required @SerialName(TokenStatusList.URI_CLAIM) val uri: Uri,
 )

@@ -1,14 +1,18 @@
+import com.github.jengelman.gradle.plugins.shadow.transformers.DeduplicatingResourceTransformer
+import com.github.jengelman.gradle.plugins.shadow.transformers.KotlinModuleMetadataTransformer
+import com.github.jengelman.gradle.plugins.shadow.transformers.ManifestAppenderTransformer
+import com.github.jengelman.gradle.plugins.shadow.transformers.ServiceFileTransformer
 import com.vanniktech.maven.publish.JavadocJar
 import com.vanniktech.maven.publish.KotlinJvm
 import com.vanniktech.maven.publish.SourcesJar
-import org.jetbrains.dokka.gradle.engine.parameters.VisibilityModifier
-import org.jetbrains.kotlin.gradle.dsl.JvmDefaultMode
-import org.jetbrains.kotlin.gradle.dsl.JvmTarget
-import org.jetbrains.kotlin.gradle.dsl.KotlinVersion
 import java.net.URI
+import org.jetbrains.dokka.gradle.engine.parameters.VisibilityModifier
+import org.jetbrains.kotlin.gradle.dsl.ExplicitApiMode
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 object Meta {
-    const val BASE_URL = "https://github.com/eu-digital-identity-wallet/keycloak-client-attestation-auth-ext"
+    const val BASE_URL =
+        "https://github.com/eu-digital-identity-wallet/keycloak-client-attestation-auth-ext"
 }
 
 plugins {
@@ -25,13 +29,13 @@ repositories {
 }
 
 dependencies {
-    implementation(enforcedPlatform(libs.kotlin.bom))
-    implementation(enforcedPlatform(libs.kotlinx.serialization.bom))
-    implementation(enforcedPlatform(libs.kotlinx.coroutines.bom))
-    implementation(enforcedPlatform(libs.ktor.bom))
-    implementation(enforcedPlatform(libs.arrow.stack))
-    implementation(enforcedPlatform(libs.keycloak.dependencies.server.all))
-    testImplementation(enforcedPlatform(libs.jersey.bom))
+    implementation(platform(libs.kotlin.bom))
+    implementation(platform(libs.kotlinx.serialization.bom))
+    implementation(platform(libs.kotlinx.coroutines.bom))
+    implementation(platform(libs.ktor.bom))
+    implementation(platform(libs.arrow.stack))
+    implementation(platform(libs.keycloak.dependencies.server.all))
+    testImplementation(platform(libs.jersey.bom))
 
     implementation(libs.kotlin.stdlib)
     testImplementation(libs.kotlin.test)
@@ -63,6 +67,8 @@ dependencies {
 }
 
 kotlin {
+    explicitApi = ExplicitApiMode.Strict
+
     jvmToolchain {
         languageVersion = JavaLanguageVersion.of(libs.versions.java.get())
         vendor = JvmVendorSpec.ADOPTIUM
@@ -71,11 +77,7 @@ kotlin {
 
     target {
         compilerOptions {
-            javaParameters = true
-            jvmDefault = JvmDefaultMode.ENABLE
             jvmTarget = JvmTarget.fromTarget(libs.versions.java.get())
-            apiVersion = KotlinVersion.DEFAULT
-            languageVersion = KotlinVersion.DEFAULT
             optIn.addAll(
                 "kotlinx.serialization.ExperimentalSerializationApi",
                 "kotlin.contracts.ExperimentalContracts",
@@ -83,8 +85,11 @@ kotlin {
             )
             freeCompilerArgs.addAll(
                 "-Xconsistent-data-class-copy-visibility",
-                "-Xcontext-parameters",
-                "-Xannotation-default-target=param-property",
+                "-Xcollection-literals",
+                "-Xexplicit-context-arguments",
+                "-Xname-based-destructuring=complete",
+                "-Xreturn-value-checker=full",
+                "-Xstrict-equality-for-structural-classes",
             )
         }
     }
@@ -93,30 +98,28 @@ kotlin {
 spotless {
     kotlin {
         target("**/*.kt")
-        ktlint(libs.versions.ktlint.get())
-            .editorConfigOverride(
-                mapOf(
-                    "ktlint_standard_no-wildcard-imports" to "disabled",
-                ),
-            )
+        ktfmt(libs.versions.ktfmt.get()).kotlinlangStyle()
         licenseHeaderFile("FileHeader.txt")
     }
+
     kotlinGradle {
         target("**/*.gradle.kts")
-        ktlint(libs.versions.ktlint.get())
-            .editorConfigOverride(
-                mapOf(
-                    "ktlint_standard_no-wildcard-imports" to "disabled",
-                ),
-            )
+        ktfmt(libs.versions.ktfmt.get()).kotlinlangStyle()
     }
 }
 
 tasks.shadowJar {
     archiveClassifier = ""
+
     enableAutoRelocation = true
-    enableKotlinModuleRemapping = true
     relocationPrefix = "eu.europa.ec.eudi.keycloak.ext.abca.shadow"
+
+    duplicatesStrategy = DuplicatesStrategy.INCLUDE
+
+    transform<DeduplicatingResourceTransformer>()
+    transform<KotlinModuleMetadataTransformer>()
+    transform<ServiceFileTransformer>()
+    transform<ManifestAppenderTransformer>()
 }
 
 tasks.test {
@@ -132,15 +135,15 @@ dokka {
     dokkaSourceSets.main {
         documentedVisibilities = setOf(VisibilityModifier.Public, VisibilityModifier.Protected)
 
-        val remoteSourceUrl = System.getenv()["GIT_REF_NAME"]?.let { URI.create("${Meta.BASE_URL}/tree/$it/src") }
-        remoteSourceUrl
-            ?.let {
-                sourceLink {
-                    localDirectory = projectDir.resolve("src")
-                    remoteUrl = it
-                    remoteLineSuffix = "#L"
-                }
+        val remoteSourceUrl =
+            System.getenv()["GIT_REF_NAME"]?.let { URI.create("${Meta.BASE_URL}/tree/$it/src") }
+        remoteSourceUrl?.let {
+            sourceLink {
+                localDirectory = projectDir.resolve("src")
+                remoteUrl = it
+                remoteLineSuffix = "#L"
             }
+        }
     }
 }
 
@@ -153,10 +156,4 @@ mavenPublishing {
             url = "${Meta.BASE_URL}/actions"
         }
     }
-}
-
-tasks.withType<GenerateModuleMetadata> {
-    suppressedValidationErrors.addAll(
-        "enforced-platform",
-    )
 }

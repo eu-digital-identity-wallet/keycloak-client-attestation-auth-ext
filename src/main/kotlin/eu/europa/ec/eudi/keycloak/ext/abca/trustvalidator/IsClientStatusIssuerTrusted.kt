@@ -18,13 +18,16 @@ package eu.europa.ec.eudi.keycloak.ext.abca.trustvalidator
 import arrow.core.NonEmptyList
 import java.security.cert.X509Certificate
 
-fun interface IsClientStatusIssuerTrusted : suspend (NonEmptyList<X509Certificate>) -> Boolean {
+internal fun interface IsClientStatusIssuerTrusted :
+    suspend (NonEmptyList<X509Certificate>) -> Boolean {
 
     companion object {
         val Ignored = IsClientStatusIssuerTrusted { true }
     }
 }
 
-fun IsClientStatusIssuerTrusted(trustValidator: TrustValidator): IsClientStatusIssuerTrusted = { chain ->
+internal fun IsClientStatusIssuerTrusted(
+    trustValidator: TrustValidator,
+): IsClientStatusIssuerTrusted = { chain ->
     trustValidator.isTrusted(chain, VerificationContext.WALLET_OR_KEY_STORAGE_STATUS)
 }

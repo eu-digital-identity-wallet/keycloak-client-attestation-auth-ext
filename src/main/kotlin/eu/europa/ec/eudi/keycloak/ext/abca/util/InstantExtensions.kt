@@ -17,4 +17,4 @@ package eu.europa.ec.eudi.keycloak.ext.abca.util
 
 import kotlin.time.Instant
 
-fun Instant.dropNanos(): Instant = Instant.fromEpochSeconds(epochSeconds, 0L)
+internal fun Instant.dropNanos(): Instant = Instant.fromEpochSeconds(epochSeconds, 0L)

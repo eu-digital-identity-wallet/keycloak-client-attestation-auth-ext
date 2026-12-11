@@ -19,6 +19,11 @@ import arrow.core.raise.context.Raise
 import arrow.core.raise.context.ensureNotNull
 import arrow.core.raise.context.option
 import eu.europa.ec.eudi.keycloak.ext.abca.util.context.ensure
+import java.security.SecureRandom
+import kotlin.io.encoding.Base64
+import kotlin.random.asKotlinRandom
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -29,34 +34,28 @@ import org.keycloak.models.KeycloakSessionFactory
 import org.keycloak.provider.Provider
 import org.keycloak.provider.ProviderFactory
 import org.keycloak.provider.Spi
-import java.security.SecureRandom
-import kotlin.io.encoding.Base64
-import kotlin.random.asKotlinRandom
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.minutes
 
-@JvmInline
-value class UseAttestationChallenge(val challenge: Challenge)
+@JvmInline public value class UseAttestationChallenge(public val challenge: Challenge)
 
-interface ChallengeHandler : Provider {
+public interface ChallengeHandler : Provider {
+
+    /** Creates a new [Challenge] */
+    public suspend fun generateNew(): Challenge
 
     /**
-     * Creates a new [Challenge]
-     */
-    suspend fun generateNew(): Challenge
-
-    /**
-     * Checks if [value] corresponds to a valid [Challenge]. If valid, the matched Challenge is invalidated.
+     * Checks if [value] corresponds to a valid [Challenge]. If valid, the matched Challenge is
+     * invalidated.
      */
     context(_: Raise<UseAttestationChallenge>)
-    suspend fun validate(value: String): Challenge
+    public suspend fun validate(value: String): Challenge
 
     override fun close() {
         // no-op
     }
 }
 
-data class ChallengeBytes private constructor(val value: UInt) : Comparable<ChallengeBytes> {
+internal data class ChallengeBytes private constructor(val value: UInt) :
+    Comparable<ChallengeBytes> {
     init {
         check(value >= MinimumValue)
     }
@@ -65,20 +64,27 @@ data class ChallengeBytes private constructor(val value: UInt) : Comparable<Chal
 
     companion object {
         private val DefaultValue = 64u
-        val Default: ChallengeBytes get() = ChallengeBytes(DefaultValue)
+        val Default: ChallengeBytes
+            get() = ChallengeBytes(DefaultValue)
 
         private val MinimumValue = 32u
-        val Minimum: ChallengeBytes get() = ChallengeBytes(MinimumValue)
+        val Minimum: ChallengeBytes
+            get() = ChallengeBytes(MinimumValue)
 
-        fun ofOrNull(value: UInt): ChallengeBytes? = value.takeIf { it >= MinimumValue }?.let(::ChallengeBytes)
-        fun of(value: UInt): ChallengeBytes = ofOrNull(value) ?: throw IllegalArgumentException("value must be >= $MinimumValue")
+        fun ofOrNull(value: UInt): ChallengeBytes? =
+            value.takeIf { it >= MinimumValue }?.let(::ChallengeBytes)
+
+        fun of(value: UInt): ChallengeBytes =
+            ofOrNull(value) ?: throw IllegalArgumentException("value must be >= $MinimumValue")
     }
 }
 
-fun UInt.toChallengeBytesOrNull(): ChallengeBytes? = ChallengeBytes.ofOrNull(this)
-fun UInt.toChallengeBytes(): ChallengeBytes = ChallengeBytes.of(this)
+internal fun UInt.toChallengeBytesOrNull(): ChallengeBytes? = ChallengeBytes.ofOrNull(this)
 
-data class ChallengeLifespan private constructor(val value: Duration) : Comparable<ChallengeLifespan> {
+internal fun UInt.toChallengeBytes(): ChallengeBytes = ChallengeBytes.of(this)
+
+internal data class ChallengeLifespan private constructor(val value: Duration) :
+    Comparable<ChallengeLifespan> {
     init {
         check(value.isPositive())
         check(value <= MaximumValue)
@@ -88,20 +94,28 @@ data class ChallengeLifespan private constructor(val value: Duration) : Comparab
 
     companion object {
         private val DefaultValue = 5.minutes
-        val Default: ChallengeLifespan get() = ChallengeLifespan(DefaultValue)
+        val Default: ChallengeLifespan
+            get() = ChallengeLifespan(DefaultValue)
 
         private val MaximumValue = 15.minutes
-        val Maximum: ChallengeLifespan get() = ChallengeLifespan(MaximumValue)
+        val Maximum: ChallengeLifespan
+            get() = ChallengeLifespan(MaximumValue)
 
-        fun ofOrNull(value: Duration): ChallengeLifespan? = value.takeIf { it.isPositive() && it <= MaximumValue }?.let(::ChallengeLifespan)
-        fun of(value: Duration): ChallengeLifespan = ofOrNull(value) ?: throw IllegalArgumentException("value must be positive and <= $MaximumValue")
+        fun ofOrNull(value: Duration): ChallengeLifespan? =
+            value.takeIf { it.isPositive() && it <= MaximumValue }?.let(::ChallengeLifespan)
+
+        fun of(value: Duration): ChallengeLifespan =
+            ofOrNull(value)
+                ?: throw IllegalArgumentException("value must be positive and <= $MaximumValue")
     }
 }
 
-fun Duration.toChallengeLifespanOrNull(): ChallengeLifespan? = ChallengeLifespan.ofOrNull(this)
-fun Duration.toChallengeLifespan(): ChallengeLifespan = ChallengeLifespan.of(this)
+internal fun Duration.toChallengeLifespanOrNull(): ChallengeLifespan? =
+    ChallengeLifespan.ofOrNull(this)
 
-class DefaultChallengeHandler(
+internal fun Duration.toChallengeLifespan(): ChallengeLifespan = ChallengeLifespan.of(this)
+
+internal class DefaultChallengeHandler(
     private val session: KeycloakSession,
     private val bytes: ChallengeBytes = ChallengeBytes.Default,
     private val lifespan: ChallengeLifespan = ChallengeLifespan.Default,
@@ -109,39 +123,44 @@ class DefaultChallengeHandler(
     private val random by lazy { SecureRandom().asKotlinRandom() }
     private val base64 by lazy { Base64.UrlSafe.withPadding(Base64.PaddingOption.PRESENT) }
 
-    override suspend fun generateNew(): Challenge = withContext(Dispatchers.IO) {
-        val bytes = random.nextBytes(bytes.value.toInt())
-        val encoded = base64.encode(bytes)
-        val challenge = encoded.toChallenge()
-        session.singleUseObjects().put(challenge.value, lifespan.value.inWholeSeconds, emptyMap())
-        challenge
-    }
+    override suspend fun generateNew(): Challenge =
+        withContext(Dispatchers.IO) {
+            val bytes = random.nextBytes(bytes.value.toInt())
+            val encoded = base64.encode(bytes)
+            val challenge = encoded.toChallenge()
+            session
+                .singleUseObjects()
+                .put(challenge.value, lifespan.value.inWholeSeconds, emptyMap())
+            challenge
+        }
 
     context(_: Raise<UseAttestationChallenge>)
     override suspend fun validate(value: String): Challenge {
-        val challenge = withContext(Dispatchers.IO) {
-            DefaultChallengeHandlerMutex.withLock {
-                with(session.singleUseObjects()) {
-                    option {
-                        ensure(contains(value))
-                        remove(value)
-                        value.toChallenge()
-                    }.getOrNull()
+        val challenge =
+            withContext(Dispatchers.IO) {
+                DefaultChallengeHandlerMutex.withLock {
+                    with(session.singleUseObjects()) {
+                        option {
+                            ensure(contains(value))
+                            remove(value)
+                            value.toChallenge()
+                        }
+                            .getOrNull()
+                    }
                 }
             }
-        }
 
         return ensureNotNull(challenge) {
             UseAttestationChallenge(generateNew())
         }
     }
 
-    companion object {
+    private companion object {
         private val DefaultChallengeHandlerMutex = Mutex()
     }
 }
 
-interface ChallengeHandlerProviderFactory : ProviderFactory<ChallengeHandler> {
+public interface ChallengeHandlerProviderFactory : ProviderFactory<ChallengeHandler> {
     override fun init(config: Config.Scope) {
         // no-op
     }
@@ -155,26 +174,30 @@ interface ChallengeHandlerProviderFactory : ProviderFactory<ChallengeHandler> {
     }
 }
 
-class DefaultChallengeHandlerProviderFactory : ChallengeHandlerProviderFactory {
+public class DefaultChallengeHandlerProviderFactory : ChallengeHandlerProviderFactory {
     private lateinit var bytes: ChallengeBytes
     private lateinit var lifespan: ChallengeLifespan
 
-    override fun create(session: KeycloakSession): ChallengeHandler = DefaultChallengeHandler(session, bytes, lifespan)
+    override fun create(session: KeycloakSession): ChallengeHandler =
+        DefaultChallengeHandler(session, bytes, lifespan)
 
     override fun init(config: Config.Scope) {
         bytes = config.getInt("bytes")?.toUInt()?.toChallengeBytes() ?: ChallengeBytes.Default
-        lifespan = config.get("lifespan")?.let { Duration.parse(it) }?.toChallengeLifespan() ?: ChallengeLifespan.Default
+        lifespan =
+            config.get("lifespan")?.let { Duration.parse(it) }?.toChallengeLifespan()
+                ?: ChallengeLifespan.Default
     }
 
     override fun getId(): String = "default"
 }
 
-class ChallengeHandlerSpi : Spi {
+public class ChallengeHandlerSpi : Spi {
     override fun isInternal(): Boolean = false
 
     override fun getName(): String = "challenge-handler"
 
-    override fun getProviderClass(): Class<out Provider> = ChallengeHandler::class.java
+    override fun getProviderClass(): Class<ChallengeHandler> = ChallengeHandler::class.java
 
-    override fun getProviderFactoryClass(): Class<out ProviderFactory<*>> = ChallengeHandlerProviderFactory::class.java
+    override fun getProviderFactoryClass(): Class<ChallengeHandlerProviderFactory> =
+        ChallengeHandlerProviderFactory::class.java
 }

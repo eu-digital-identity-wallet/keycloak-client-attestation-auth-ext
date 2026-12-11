@@ -19,16 +19,20 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 @JvmInline
-value class NonBlankString private constructor(val value: String) {
+internal value class NonBlankString private constructor(val value: String) {
     init {
         check(value.isNotBlank())
     }
 
     companion object {
-        fun ofOrNull(value: String): NonBlankString? = value.takeIf { it.isNotBlank() }?.let(::NonBlankString)
-        fun of(value: String): NonBlankString = ofOrNull(value) ?: throw IllegalArgumentException("value cannot be blank")
+        fun ofOrNull(value: String): NonBlankString? =
+            value.takeIf { it.isNotBlank() }?.let(::NonBlankString)
+
+        fun of(value: String): NonBlankString =
+            ofOrNull(value) ?: throw IllegalArgumentException("value cannot be blank")
     }
 }
 
-fun String.toNonBlankStringOrNull(): NonBlankString? = NonBlankString.ofOrNull(this)
-fun String.toNonBlankString(): NonBlankString = NonBlankString.of(this)
+internal fun String.toNonBlankStringOrNull(): NonBlankString? = NonBlankString.ofOrNull(this)
+
+internal fun String.toNonBlankString(): NonBlankString = NonBlankString.of(this)
